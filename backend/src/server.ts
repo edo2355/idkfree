@@ -176,7 +176,8 @@ setTimeout(() => {
 
 await app.register(businessRoutes, { prefix: '/api' });
 
-app.listen({ port: env.port, host: '0.0.0.0' });
+await checkAndSeedDatabase(app);
+  app.listen({ port: env.port, host: '0.0.0.0' });
   console.log(`OK Aldea v2.0 escuchando en el puerto ${env.port}`);
 } catch (err) { app.log.error(err); process.exit(1); }
 
