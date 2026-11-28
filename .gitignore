@@ -46,3 +46,4 @@ yarn-error.log*
 *.b64
 keystore.b64
 docs/research-repos/
+backend/.env

@@ -1,3 +1,4 @@
+import { checkAndSeedDatabase } from './utils/seed-db.js';
 import { paymentsRoutes } from './routes/payments.js';
 import helmet from '@fastify/helmet';
 import { businessRoutes } from './routes/businessRoutes.js';
