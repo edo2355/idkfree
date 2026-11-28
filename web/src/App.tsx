@@ -14,6 +14,7 @@ import Messages from './pages/Messages';
 import EventBuzz from './pages/EventBuzz';
 import Shop from './pages/Shop';
 import Catalog from './pages/Catalog';
+import Venues from './pages/Venues';
 import DeveloperHub from './pages/DeveloperHub';
 import LiveStream from './pages/LiveStream';
 import Wallet from './pages/Wallet';
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/buzz" element={<EventBuzz />} />
             <Route path="/shop" element={<Shop />} />
             <Route path="/catalog" element={<Catalog />} />
+          <Route path="/venues" element={<Venues />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/messages" element={<Messages />} />
