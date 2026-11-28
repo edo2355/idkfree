@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { query } from '../db/adapters/index.js'; // Ajusta esta ruta si tu adaptador se llama distinto
+import { queryWithFailover as query } from '../db/adapters/index.js'; // Ajusta esta ruta si tu adaptador se llama distinto
 
 export async function checkAndSeedDatabase(app: any) {
   try {
