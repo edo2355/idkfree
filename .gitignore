@@ -47,3 +47,7 @@ yarn-error.log*
 keystore.b64
 docs/research-repos/
 backend/.env
+docs/datasets/
+*.py
+backend/seed-http.js
+clone_datasets.sh

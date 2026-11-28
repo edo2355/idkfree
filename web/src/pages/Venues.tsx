@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Users, Loader2 } from 'lucide-react';
+import { Search, MapPin, Users, Loader2, AlertCircle } from 'lucide-react';
 
 interface Venue {
   id: string;
@@ -12,18 +12,28 @@ interface Venue {
 export default function Venues() {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     const fetchVenues = async () => {
       try {
-        const res = await fetch('https://idkfree.onrender.com/api/venues');
+        // Usamos un AbortController para que no se quede colgado si Render tarda
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 segs max
+        
+        const res = await fetch('https://idkfree.onrender.com/api/venues', { signal: controller.signal });
+        clearTimeout(timeoutId);
+
         if (res.ok) {
           const data = await res.json();
           setVenues(data.venues || []);
+        } else {
+          setError('El servidor respondió con un error. Puede que Render esté reiniciando.');
         }
-      } catch (error) {
-        console.error("Error cargando venues:", error);
+      } catch (err: any) {
+        setError('Error de conexión: No se pudo contactar con el servidor (o tardó demasiado).');
+        console.error(err);
       } finally {
         setLoading(false);
       }
@@ -61,10 +71,16 @@ export default function Venues() {
         />
       </div>
 
-      {/* Grid de Venues */}
+      {/* Renderizado de Estado */}
       {loading ? (
-        <div className="flex justify-center py-20">
+        <div className="flex flex-col items-center justify-center py-20 gap-4">
           <Loader2 className="animate-spin text-brand-blue" size={32} />
+          <p className="text-gray-500 font-mono text-sm">Cargando base de datos...</p>
+        </div>
+      ) : error ? (
+        <div className="bg-red-500/10 border border-red-500 text-red-500 p-6 rounded-lg text-center flex flex-col items-center gap-3">
+          <AlertCircle size={32} />
+          <p className="font-bold">{error}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -87,9 +103,9 @@ export default function Venues() {
         </div>
       )}
 
-      {!loading && filteredVenues.length === 0 && (
+      {!loading && !error && filteredVenues.length === 0 && (
         <div className="text-center py-20 text-gray-500 font-mono">
-          No se encontraron recintos.
+          No se encontraron recintos con esa búsqueda.
         </div>
       )}
     </div>
