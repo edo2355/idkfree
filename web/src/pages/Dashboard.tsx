@@ -1,9 +1,11 @@
+import CreateEventModal from '../components/CreateEventModal';
 import { useState, useEffect } from 'react';
 import { Wallet, ShieldCheck, Key, Lock, Activity, Megaphone, ArrowUpRight, Ticket, ShoppingBag, Terminal, Loader2 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useUIStore } from '../stores/uiStore';
 
 export default function Dashboard() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const { user, token } = useAuthStore();
   const { showToast } = useUIStore();
   
@@ -46,6 +48,13 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
+      <div className="flex justify-end mb-4">
+        <button onClick={() => setIsModalOpen(true)} className="bg-brand-blue text-black font-bold px-4 py-2 rounded-lg">
+          + Crear Evento
+        </button>
+      </div>
+      <CreateEventModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+        
       
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 dark:border-brand-border pb-4 transition-colors">
         <div>
