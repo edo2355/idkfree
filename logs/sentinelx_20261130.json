@@ -1,0 +1,30 @@
+{"timestamp": "2026-11-30T03:22:05.120312", "level": "INFO", "message": "Executing: nmap -sV -O http://localhost:5173/", "module": "executor"}
+{"timestamp": "2026-11-30T03:22:05.739892", "level": "ERROR", "message": "Command failed with code 1", "module": "executor"}
+{"timestamp": "2026-11-30T03:23:16.104477", "level": "INFO", "message": "Executing: hydra -L 4 -P 5 http://localhost:5173/ 3 ", "module": "executor"}
+{"timestamp": "2026-11-30T03:23:16.117844", "level": "ERROR", "message": "Execution error: [Errno 2] No such file or directory: 'hydra'", "module": "executor"}
+{"timestamp": "2026-11-30T03:23:48.702768", "level": "WARNING", "message": "Tool missing: sigma (expected at sigma)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.710205", "level": "WARNING", "message": "Tool missing: yara (expected at yara)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.716492", "level": "WARNING", "message": "Tool missing: amass (expected at amass)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.722931", "level": "WARNING", "message": "Tool missing: hydra (expected at hydra)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.730677", "level": "WARNING", "message": "Tool missing: msfvenom (expected at msfvenom)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.737908", "level": "WARNING", "message": "Tool missing: nikto (expected at nikto)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.745200", "level": "WARNING", "message": "Tool missing: nuclei (expected at nuclei)", "module": "checker"}
+{"timestamp": "2026-11-30T03:23:48.752252", "level": "WARNING", "message": "Tool missing: sqlmap (expected at sqlmap)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.605490", "level": "WARNING", "message": "Tool missing: sigma (expected at sigma)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.614667", "level": "WARNING", "message": "Tool missing: yara (expected at yara)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.620761", "level": "WARNING", "message": "Tool missing: amass (expected at amass)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.627758", "level": "WARNING", "message": "Tool missing: hydra (expected at hydra)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.635352", "level": "WARNING", "message": "Tool missing: msfvenom (expected at msfvenom)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.642907", "level": "WARNING", "message": "Tool missing: nikto (expected at nikto)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.650225", "level": "WARNING", "message": "Tool missing: nuclei (expected at nuclei)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:11.656425", "level": "WARNING", "message": "Tool missing: sqlmap (expected at sqlmap)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.152148", "level": "WARNING", "message": "Tool missing: sigma (expected at sigma)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.158433", "level": "WARNING", "message": "Tool missing: yara (expected at yara)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.166088", "level": "WARNING", "message": "Tool missing: amass (expected at amass)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.172915", "level": "WARNING", "message": "Tool missing: hydra (expected at hydra)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.180235", "level": "WARNING", "message": "Tool missing: msfvenom (expected at msfvenom)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.187310", "level": "WARNING", "message": "Tool missing: nikto (expected at nikto)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.194910", "level": "WARNING", "message": "Tool missing: nuclei (expected at nuclei)", "module": "checker"}
+{"timestamp": "2026-11-30T03:25:21.202689", "level": "WARNING", "message": "Tool missing: sqlmap (expected at sqlmap)", "module": "checker"}
+{"timestamp": "2026-11-30T03:26:28.254722", "level": "INFO", "message": "Executing: nmap -sV -O www.idkfreegetid.dpdns.org", "module": "executor"}
+{"timestamp": "2026-11-30T03:26:28.976239", "level": "ERROR", "message": "Command failed with code 1", "module": "executor"}
