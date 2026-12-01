@@ -1,99 +1,76 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-import { Terminal, Mail, Lock } from 'lucide-react';
+import { Github, Loader2 } from 'lucide-react';
+
+const GITHUB_CLIENT_ID = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23liBae6z8fJbngE5q';
+const REDIRECT_URI = 'https://idkfree-1.onrender.com/login'; // Asegúrate que coincida con tu GitHub
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const login = useAuthStore((state) => state.login);
+  
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    const queryParams = new URLSearchParams(location.search);
+    const code = queryParams.get('code');
+
+    if (code) {
+      handleGitHubLogin(code);
+    }
+  }, [location]);
+
+  const handleGitHubLogin = async (code: string) => {
     setLoading(true);
-    setError('');
-
     try {
-      const res = await fetch('https://idkfree.onrender.com/api/auth/login', {
+      const res = await fetch('https://idkfree.onrender.com/api/auth/github', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ code })
       });
-      
       const data = await res.json();
       
-      if (!res.ok) throw new Error(data.error || 'Credenciales inválidas');
-      
-      // 🛠️ FIX: Tu backend devuelve accessToken, userId y alias en la raíz
-      const authToken = data.accessToken;
-      const authUser = { alias: data.alias, id: data.userId };
+      if (!res.ok) throw new Error(data.error || 'Error al autenticar');
 
-      if (!authToken) throw new Error('El servidor no devolvió un token válido');
-
-      // Guardamos el token real y el usuario en Zustand
-      login(authToken, authUser);
-      
-      // Navegamos al Feed
-      navigate('/feed');
+      login(data.accessToken, data.user);
+      navigate('/catalog', { replace: true }); // Entra directo al catálogo
     } catch (err: any) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
 
+  const handleRedirect = () => {
+    window.location.href = `https://github.com/login/oauth/authorize?client_id=${GITHUB_CLIENT_ID}&scope=user:email&redirect_uri=${REDIRECT_URI}`;
+  };
+
   return (
-    <div className="min-h-screen bg-brand-dark flex flex-col items-center justify-center p-4 relative font-sans">
-      <div className="absolute top-10 left-10 text-gray-600 text-xs font-mono hidden md:block">SYS.AUTH // SEC-LEVEL: 01</div>
-      
-      <div className="w-full max-w-md border border-brand-border bg-brand-panel p-8 relative">
-        <div className="flex items-center gap-3 mb-8 text-white">
-          <Terminal size={24} className="text-brand-blue" />
-          <h1 className="text-xl font-mono tracking-widest">IDKMEDIA_AUTH</h1>
-        </div>
+    <div className="min-h-screen bg-[#050505] flex flex-col items-center justify-center p-4 font-mono">
+      <div className="w-full max-w-md bg-[#0a0a0a] border border-[#1a1a1a] rounded-2xl p-8 text-center">
+        <h1 className="text-3xl font-bold text-white mb-2 tracking-widest">IDKMEDIA</h1>
+        <p className="text-gray-500 text-sm mb-8">Acceso restringido al catálogo</p>
 
-        {error && <div className="bg-red-500/10 border border-red-500 text-red-500 p-3 text-xs font-mono mb-4">{error}</div>}
-
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="text-xs text-gray-500 font-mono mb-2 block">EMAIL / NODE_ID</label>
-            <div className="flex items-center border border-brand-border bg-[#000] p-3 focus-within:border-brand-blue transition-colors">
-              <Mail size={16} className="text-gray-500 mr-3" />
-              <input 
-                type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                className="bg-transparent border-none outline-none text-white w-full text-sm font-mono"
-                placeholder="user@idkmedia.os"
-              />
-            </div>
+        {error && (
+          <div className="bg-red-500/10 border border-red-500 text-red-500 p-3 rounded-lg text-sm mb-6">
+            {error}
           </div>
+        )}
 
-          <div>
-            <label className="text-xs text-gray-500 font-mono mb-2 block">PASSWORD</label>
-            <div className="flex items-center border border-brand-border bg-[#000] p-3 focus-within:border-brand-blue transition-colors">
-              <Lock size={16} className="text-gray-500 mr-3" />
-              <input 
-                type="password" required value={password} onChange={e => setPassword(e.target.value)}
-                className="bg-transparent border-none outline-none text-white w-full text-sm font-mono"
-                placeholder="••••••••••••"
-              />
-            </div>
-          </div>
+        <button
+          onClick={handleRedirect}
+          disabled={loading}
+          className="w-full bg-white text-black font-bold px-6 py-4 rounded-xl flex items-center justify-center gap-3 hover:bg-gray-200 transition-colors disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="animate-spin" size={20} /> : <Github size={20} />}
+          {loading ? 'AUTENTICANDO...' : 'CONTINUAR CON GITHUB'}
+        </button>
 
-          <button 
-            type="submit" disabled={loading}
-            className="w-full bg-brand-blue hover:bg-blue-600 text-white font-bold font-mono text-sm py-3 transition-colors disabled:opacity-50 mt-4"
-          >
-            {loading ? 'VERIFICANDO...' : 'ACCEDER AL SISTEMA'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center text-xs font-mono text-gray-600">
-          <span>¿No tienes cuenta? </span>
-          <Link to="/waitlist" className="text-brand-blue hover:underline">Solicitar Acceso</Link>
-        </div>
+        <p className="text-gray-600 text-xs mt-6">
+          Al continuar, verificas que eres una persona real y aceptas nuestros Términos y Privacidad.
+        </p>
       </div>
     </div>
   );
