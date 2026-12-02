@@ -56,7 +56,7 @@ await app.register(helmet, {
   crossOriginResourcePolicy: { policy: "cross-origin" },
   hsts: { maxAge: 31536000, includeSubDomains: true, preload: true }
 });
-await app.register(rateLimit, {
+await app.register(rateLimit as any, {
   max: 100,
   timeWindow: '1 minute',
   errorResponseBuilder: () => ({ error: 'Demasiadas peticiones. Intenta de nuevo en 1 minuto.' }),

@@ -8,8 +8,11 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "firebase-admin/*": ["./node_modules/firebase-admin/lib/*"]
+    }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "../web", "../mobile"]
+  "exclude": ["node_modules", "../web", "../mobile", "dist"]
 }
