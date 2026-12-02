@@ -52,3 +52,4 @@ docs/datasets/
 backend/seed-http.js
 clone_datasets.sh
 backend/firebase-service-account.json
+backend/firebase-service-account.json
