@@ -2,6 +2,7 @@ import { checkAndSeedDatabase } from './utils/seed-db.js';
 import { paymentRoutes } from './routes/payments.js';
 import { venuesRoutes } from './routes/venuesRoutes.js';
 import { githubAuthRoutes } from './routes/githubAuth.js';
+import { firebaseAuthRoutes } from './routes/firebaseAuth.js';
 import helmet from '@fastify/helmet';
 import { businessRoutes } from './routes/businessRoutes.js';
 import { qvapayRoutes } from './routes/qvapayRoutes.js';
@@ -131,6 +132,7 @@ await app.register(qvapayRoutes, { prefix: '/api' });
 await app.register(paymentRoutes, { prefix: '/api' });
   app.register(venuesRoutes, { prefix: '/api' });
   app.register(githubAuthRoutes, { prefix: '/api' });
+  app.register(firebaseAuthRoutes, { prefix: '/api' });
 await app.register(ticketingRoutes, { prefix: '/api' });
 
 // Capturar tiempo de arranque para calcular uptime

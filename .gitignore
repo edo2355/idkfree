@@ -51,3 +51,4 @@ docs/datasets/
 *.py
 backend/seed-http.js
 clone_datasets.sh
+backend/firebase-service-account.json
