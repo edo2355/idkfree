@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 
 export async function firebaseAuthRoutes(app: FastifyInstance) {
-  // Inicializar Firebase Admin (Solo una vez)
+  // Inicializar Firebase Admin
   if (!admin.apps.length) {
     try {
       const serviceAccountPath = path.join(process.cwd(), 'firebase-service-account.json');
@@ -14,9 +14,9 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount)
       });
-      app.log.info("✅ Firebase Admin inicializado.");
+      app.log.info("✅ Firebase Admin inicializado correctamente.");
     } catch (e) {
-      app.log.error("❌ Error cargando firebase-service-account.json:", e);
+      app.log.error("❌ Error cargando firebase-service-account.json. Asegúrate de que el archivo existe en la carpeta backend.");
     }
   }
 
@@ -25,13 +25,13 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
     if (!idToken) return reply.code(400).send({ error: 'Token faltante' });
 
     try {
-      // 1. Verificar el token de Firebase
+      // 1. Verificar el token con Firebase
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const email = decodedToken.email;
       const name = decodedToken.name || email?.split('@')[0] || 'Usuario';
       const alias = email?.split('@')[0] || 'user';
 
-      if (!email) throw new Error('El usuario de Google no tiene un email válido');
+      if (!email) throw new Error('El usuario no tiene email');
 
       // 2. Buscar o crear usuario en Turso
       let res = await query('SELECT * FROM users WHERE email = ?', [email]);
@@ -47,7 +47,7 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
         user = res.rows[0];
       }
 
-      // 3. Generar tu propio JWT de IDKMEDIA
+      // 3. Generar JWT de IDKMEDIA para que el usuario navegue
       const jwtToken = app.jwt.sign({ userId: user.id, email: user.email });
       
       return reply.send({ 
@@ -56,8 +56,8 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
       });
 
     } catch (error: any) {
-      app.log.error("Error validando token de Firebase:", error);
-      return reply.code(401).send({ error: 'Token de Firebase inválido o expirado' });
+      app.log.error("Error en Firebase Auth:", error);
+      return reply.code(401).send({ error: 'Token inválido o problema de configuración' });
     }
   });
 }
