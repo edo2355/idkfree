@@ -1,19 +1,29 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Maintenance from './pages/Maintenance';
-import Catalog from './pages/Catalog';
 import Login from './pages/Login';
+import Catalog from './pages/Catalog';
+import Dashboard from './pages/Dashboard';
+import Ticketera from './pages/Ticketera';
+import Venues from './pages/Venues';
+import Wallet from './pages/Wallet';
+import Profile from './pages/Profile';
 
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Navigate to="/catalog" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/catalog" element={<Catalog />} />
         
-        {/* Todo lo demás en mantenimiento */}
-        <Route path="/ticketera" element={<Maintenance />} />
-        <Route path="*" element={<Maintenance />} />
+        {/* Módulos Habilitados */}
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/catalog" element={<Catalog />} />
+        <Route path="/ticketera" element={<Ticketera />} />
+        <Route path="/venues" element={<Venues />} />
+        <Route path="/wallet" element={<Wallet />} />
+        <Route path="/profile" element={<Profile />} />
+        
+        {/* Cualquier otra ruta redirige al dashboard */}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Router>
   );
