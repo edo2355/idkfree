@@ -13,4 +13,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+
+// 🔥 FORZAMOS A FIREBASE A USAR NUESTRO PROXY EN RENDER
+auth.config.apiHost = 'idkfree.onrender.com/api/proxy/firebase';
+auth.config.tokenApiHost = 'idkfree.onrender.com/api/proxy/firebase-token';
+auth.config.secureTokenApiHost = 'idkfree.onrender.com/api/proxy/firebase-token';
+
 export const googleProvider = new GoogleAuthProvider();
