@@ -54,3 +54,5 @@ clone_datasets.sh
 backend/firebase-service-account.json
 backend/firebase-service-account.json
 backend/firebase-service-account.json
+backend/firebase-service-account*
+backend/*.json.json

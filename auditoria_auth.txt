@@ -1,0 +1,21 @@
+=== AUDITORÍA DE AUTENTICACIÓN ===
+
+--- BACKEND: Archivos de rutas ---
+-rw-------.  1 u0_a217 u0_a217 8790 Nov 21 10:31 auth.ts
+-rw-------.  1 u0_a217 u0_a217 2358 Dec  2 09:26 firebaseAuth.ts
+-rw-------.  1 u0_a217 u0_a217 2642 Dec  1 16:36 githubAuth.ts
+
+--- BACKEND: Importaciones en server.ts ---
+4:import { githubAuthRoutes } from './routes/githubAuth.js';
+5:import { firebaseAuthRoutes } from './routes/firebaseAuth.js';
+20:import { authRoutes } from './routes/auth.js';
+67:  app.decorate('authenticate', async function (request: any, reply: any) {
+80:  app.register(authRoutes, { prefix: '/api' });
+134:  app.register(githubAuthRoutes, { prefix: '/api' });
+135:  app.register(firebaseAuthRoutes, { prefix: '/api' });
+
+--- BACKEND: package.json (solo dependencias auth) ---
+    "firebase": "^13.4.0",
+    "firebase-admin": "^12.0.0",
+
+--- WEB: Archivos de auth ---
