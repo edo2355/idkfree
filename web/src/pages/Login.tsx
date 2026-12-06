@@ -3,7 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
-import { Mail, Lock, Loader2, ArrowRight, Command } from 'lucide-react';
+
+// Importamos los iconos locales (SVG)
+import CommandIcon from '../assets/icons/command.svg';
+import MailIcon from '../assets/icons/mail.svg';
+import LockIcon from '../assets/icons/lock.svg';
+import LoaderIcon from '../assets/icons/loader-2.svg';
+import ArrowRightIcon from '../assets/icons/arrow-right.svg';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -76,91 +82,8 @@ export default function Login() {
           </div>
 
           <div className="z-10 flex flex-col items-center justify-center flex-1">
-            <Command size={80} className="text-white mb-6" strokeWidth={1} />
-            <p className="text-[#888] text-sm text-center max-w-[200px]">
-              La infraestructura de confianza para eventos y talento.
-            </p>
-         <[200~cd ~/idkfree/web
-cat << 'EOF' > src/pages/Login.tsx
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
-import { useAuthStore } from '../stores/authStore';
-import { Mail, Lock, Loader2, ArrowRight, Command } from 'lucide-react';
-
-export default function Login() {
-  const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
-  
-  const [activeTab, setActiveTab] = useState<'google' | 'credentials'>('google');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const idToken = await result.user.getIdToken();
-
-      const res = await fetch('https://idkfree.onrender.com/api/auth/firebase', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error validando token');
-
-      login(data.accessToken, data.user);
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Error al conectar con Google');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCredentialsLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('https://idkfree.onrender.com/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Credenciales inválidas');
-
-      login(data.accessToken, data.user);
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Error al iniciar sesión');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 font-sans selection:bg-white selection:text-black">
-      
-      <div className="w-full max-w-[900px] h-[600px] bg-[#0a0a0a] border border-[#1a1a1a] rounded-3xl overflow-hidden flex flex-col md:flex-row shadow-2xl">
-        
-        {/* Panel Izquierdo (Branding) */}
-        <div className="hidden md:flex w-1/2 bg-[#050505] border-r border-[#1a1a1a] flex-col justify-between p-12 relative">
-          <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #333 1px, transparent 0)', backgroundSize: '32px 32px' }}></div>
-          
-          <div className="z-10">
-            <h1 className="text-white font-bold tracking-widest text-xl">IDKMEDIA.</h1>
-          </div>
-
-          <div className="z-10 flex flex-col items-center justify-center flex-1">
-            <Command size={80} className="text-white mb-6" strokeWidth={1} />
+            {/* Icono local con filtro para hacerlo blanco */}
+            <img src={CommandIcon} alt="Logo" className="w-20 h-20 mb-6 invert opacity-80" />
             <p className="text-[#888] text-sm text-center max-w-[200px]">
               La infraestructura de confianza para eventos y talento.
             </p>
@@ -192,7 +115,7 @@ export default function Login() {
 
           {activeTab === 'google' ? (
             <button onClick={handleGoogleLogin} disabled={loading} className="w-full bg-white text-black font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-gray-200 transition-colors disabled:opacity-50 text-sm">
-              {loading ? <Loader2 className="animate-spin" size={18} /> : <Mail size={18} />}
+              {loading ? <img src={LoaderIcon} alt="loading" className="w-4 h-4 animate-spin" /> : <img src={MailIcon} alt="mail" className="w-4 h-4" />}
               {loading ? 'Conectando...' : 'Continuar con Google'}
             </button>
           ) : (
@@ -200,19 +123,19 @@ export default function Login() {
               <div>
                 <label className="text-xs text-[#888] mb-2 block">Correo Electrónico</label>
                 <div className="flex items-center bg-[#111] border border-[#222] focus-within:border-white rounded-lg p-3 transition-colors">
-                  <Mail size={18} className="text-[#666] mr-3" />
+                  <img src={MailIcon} alt="mail" className="w-4 h-4 mr-3 invert opacity-50" />
                   <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@company.com" className="bg-transparent text-white outline-none w-full text-sm placeholder-[#444]" />
                 </div>
               </div>
               <div>
                 <label className="text-xs text-[#888] mb-2 block">Contraseña</label>
                 <div className="flex items-center bg-[#111] border border-[#222] focus-within:border-white rounded-lg p-3 transition-colors">
-                  <Lock size={18} className="text-[#666] mr-3" />
+                  <img src={LockIcon} alt="lock" className="w-4 h-4 mr-3 invert opacity-50" />
                   <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" className="bg-transparent text-white outline-none w-full text-sm placeholder-[#444]" />
                 </div>
               </div>
               <button type="submit" disabled={loading} className="w-full bg-white text-black font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-gray-200 transition-colors disabled:opacity-50 mt-4 text-sm">
-                {loading ? <Loader2 className="animate-spin" size={18} /> : <ArrowRight size={18} />}
+                {loading ? <img src={LoaderIcon} alt="loading" className="w-4 h-4 animate-spin" /> : <img src={ArrowRightIcon} alt="arrow" className="w-4 h-4" />}
                 {loading ? 'Verificando...' : 'Entrar'}
               </button>
             </form>
