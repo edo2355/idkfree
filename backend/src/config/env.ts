@@ -1,18 +1,24 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config();
 
-function required(name: string): string {
-  const v = process.env[name];
-  if (!v) thrownew Error(`Falta la variable de entorno: ${name}`);
-  return v;
+// Validar que existan las variables críticas
+const requiredEnvs = [
+  'JWT_SECRET',
+  'TURSO_DATABASE_URL',
+  'TURSO_AUTH_TOKEN'
+];
+
+for (const env of requiredEnvs) {
+  if (!process.env[env]) {
+    throw new Error(`Missing required environment variable: ${env}`);
+  }
 }
 
 export const env = {
-  port: parseInt(process.env.PORT ?? '3000', 10),
-  jwtSecret: required('JWT_SECRET'),
-  nodeEnv: process.env.NODE_ENV ?? 'development',
-  isProd: process.env.NODE_ENV === 'production',
-  opensanctionsApiKey: process.env.OPENSANCTIONS_API_KEY ?? '',
-  sanctionsBlockThreshold: parseFloat(process.env.SANCTIONS_THRESHOLD_BLOCK ?? '0.85'),
-  sanctionsReviewThreshold: parseFloat(process.env.SANCTIONS_THRESHOLD_REVIEW ?? '0.70'),
-  cardSecret: required('CARD_SECRET'),
+  port: process.env.PORT || 10000,
+  jwtSecret: process.env.JWT_SECRET as string,
+  tursoUrl: process.env.TURSO_DATABASE_URL as string,
+  tursoToken: process.env.TURSO_AUTH_TOKEN as string,
+  // Variables opcionales con valores por defecto
+  firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT || null,
 };
