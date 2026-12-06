@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { query } from '../db/pool.js';
+import { queryWithFailover as query } from '../db/adapters/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendTelegramMessage } from '../services/telegramService.js';
 
@@ -9,7 +9,7 @@ export async function telegramRoutes(app: FastifyInstance) {
   app.get('/telegram/status', { preHandler: [requireAuth] }, async (req, reply) => {
     const userId = (req as any).userId;
     try {
-      const res = await query('SELECT telegram_chat_id FROM users WHERE id = $1', [userId]);
+      const res = await query('SELECT telegram_chat_id FROM users WHERE id = ?', [userId]);
       const chatId = res.rows[0]?.telegram_chat_id;
       return reply.send({ linked: !!chatId, chatId: chatId || null });
     } catch (error) {
@@ -21,7 +21,7 @@ export async function telegramRoutes(app: FastifyInstance) {
   app.post('/telegram/unlink', { preHandler: [requireAuth] }, async (req, reply) => {
     const userId = (req as any).userId;
     try {
-      await query('UPDATE users SET telegram_chat_id = NULL WHERE id = $1', [userId]);
+      await query('UPDATE users SET telegram_chat_id = NULL WHERE id = ?', [userId]);
       return reply.send({ success: true });
     } catch (error) {
       return reply.code(500).send({ error: 'Error desvinculando' });
@@ -42,7 +42,7 @@ export async function telegramRoutes(app: FastifyInstance) {
 
         if (userIdParam) {
           // Vincular usuario
-          await query('UPDATE users SET telegram_chat_id = $1 WHERE id = $2', [chatId, userIdParam]);
+          await query('UPDATE users SET telegram_chat_id = ? WHERE id = ?', [chatId, userIdParam]);
           await sendTelegramMessage(
             chatId, 
             '✅ <b>¡Cuenta vinculada con éxito!</b>\n\nA partir de ahora recibirás tus notificaciones de IDKMEDIA por aquí.\n\nPuedes volver a la web y recargar la página.'
