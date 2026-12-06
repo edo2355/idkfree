@@ -6,17 +6,37 @@ import fs from 'fs';
 import path from 'path';
 
 export async function firebaseAuthRoutes(app: FastifyInstance) {
-  // Inicializar Firebase Admin
+  // Inicializar Firebase Admin (Solo una vez)
   if (!admin.apps.length) {
     try {
-      const serviceAccountPath = path.join(process.cwd(), 'firebase-service-account.json');
-      const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
+      let serviceAccount;
+
+      // Ruta 1: Render Secret File (si estamos en producción)
+      const renderSecretPath = '/etc/secrets/firebase-service-account.json';
+      // Ruta 2: Archivo local en el backend
+      const localPath = path.join(process.cwd(), 'firebase-service-account.json');
+
+      if (fs.existsSync(renderSecretPath)) {
+        serviceAccount = JSON.parse(fs.readFileSync(renderSecretPath, 'utf8'));
+        app.log.info("✅ Firebase Admin: Credenciales cargadas desde /etc/secrets (Render)");
+      } else if (fs.existsSync(localPath)) {
+        serviceAccount = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+        app.log.info("✅ Firebase Admin: Credenciales cargadas desde archivo local");
+      } 
+      // Ruta 3: Variable de Entorno
+      else if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+        serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+        app.log.info("✅ Firebase Admin: Credenciales cargadas desde Variable de Entorno");
+      } else {
+        throw new Error("No se encontró FIREBASE_SERVICE_ACCOUNT ni el archivo firebase-service-account.json");
+      }
+
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount)
       });
-      app.log.info("✅ Firebase Admin inicializado correctamente.");
+      app.log.info("🚀 Firebase Admin inicializado correctamente.");
     } catch (e) {
-      app.log.error("❌ Error cargando firebase-service-account.json. Asegúrate de que el archivo existe en la carpeta backend.");
+      app.log.error("❌ Error inicializando Firebase Admin:", e);
     }
   }
 
@@ -25,13 +45,13 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
     if (!idToken) return reply.code(400).send({ error: 'Token faltante' });
 
     try {
-      // 1. Verificar el token con Firebase
+      // 1. Verificar el token de Firebase
       const decodedToken = await admin.auth().verifyIdToken(idToken);
       const email = decodedToken.email;
       const name = decodedToken.name || email?.split('@')[0] || 'Usuario';
       const alias = email?.split('@')[0] || 'user';
 
-      if (!email) throw new Error('El usuario no tiene email');
+      if (!email) throw new Error('El usuario de Google no tiene un email válido');
 
       // 2. Buscar o crear usuario en Turso
       let res = await query('SELECT * FROM users WHERE email = ?', [email]);
@@ -47,7 +67,7 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
         user = res.rows[0];
       }
 
-      // 3. Generar JWT de IDKMEDIA para que el usuario navegue
+      // 3. Generar tu propio JWT de IDKMEDIA
       const jwtToken = app.jwt.sign({ userId: user.id, email: user.email });
       
       return reply.send({ 
@@ -56,8 +76,8 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
       });
 
     } catch (error: any) {
-      app.log.error("Error en Firebase Auth:", error);
-      return reply.code(401).send({ error: 'Token inválido o problema de configuración' });
+      app.log.error("Error validando token de Firebase:", error);
+      return reply.code(401).send({ error: 'Token de Firebase inválido o expirado' });
     }
   });
 }
