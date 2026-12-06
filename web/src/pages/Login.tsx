@@ -12,7 +12,7 @@ import ArrowRightIcon from '../assets/icons/arrow-right.svg';
 import GitHubIcon from '../assets/icons/brand-github.svg';
 
 const GITHUB_CLIENT_ID = 'Ov23liBae6z8fJbngE5q';
-const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/login'; // Asegúrate que sea tu URL exacta
+const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/auth/callback'; // Asegúrate que sea tu URL exacta
 
 export default function Login() {
   const navigate = useNavigate();
