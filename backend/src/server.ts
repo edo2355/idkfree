@@ -49,7 +49,7 @@ import { pool, query } from './db/pool.js';
 
 const app = Fastify({ logger: true });
 
-await app.register(cors, { origin: ['http://localhost:5173', 'https://idkfree.onrender.com', 'https://www.idkfreegetid.dpdns.org', 'https://idkfreegetid.dpdns.org'], credentials: true });
+await app.register(cors, { origin: ['http://localhost:5173', 'https://idkfree-1.onrender.com', 'https://idkfree.onrender.com'], credentials: true, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'] });
 
 // 🛡️ Cabeceras de seguridad HTTP
 await app.register(helmet, {
