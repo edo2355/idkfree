@@ -33,7 +33,7 @@ export async function githubAuthRoutes(app: FastifyInstance) {
         headers: { Authorization: `Bearer ${tokenData.access_token}` }
       });
       const emails = await emailRes.json();
-      const primaryEmail = emails.find((e: any) => e.primary)?.email || userData.email || `${userData.login}@github.com`;
+      const primaryEmail = emails.find((e: any) => e.primary)?.email || userData.email || `${userData.login}@github.idkmedia.app`;
 
       // 4. Buscar o crear el usuario en Turso
       let res = await query('SELECT * FROM users WHERE email = ?', [primaryEmail]);
