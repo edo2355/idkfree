@@ -4,7 +4,7 @@ import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
 
-import CommandIcon from '../assets/icons/command.svg';
+import EdoLogo from '../assets/logo-edo-white.png';
 import MailIcon from '../assets/icons/mail.svg';
 import LockIcon from '../assets/icons/lock.svg';
 import LoaderIcon from '../assets/icons/loader-2.svg';
@@ -92,7 +92,7 @@ export default function Login() {
           </div>
 
           <div className="z-10 flex flex-col items-center justify-center flex-1">
-            <img src={CommandIcon} alt="Logo" className="w-20 h-20 mb-6 invert opacity-80" />
+            <img src={EdoLogo} alt="Edo Logo" className="w-40 mb-6 opacity-90" />
             <p className="text-[#888] text-sm text-center max-w-[200px]">
               La infraestructura de confianza para eventos y talento.
             </p>
