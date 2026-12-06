@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
-import admin from 'firebase-admin';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { queryWithFailover as query } from '../db/adapters/index.js';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -7,7 +8,7 @@ import path from 'path';
 
 export async function firebaseAuthRoutes(app: FastifyInstance) {
   // Inicializar Firebase Admin (Solo una vez)
-  if (!admin.apps.length) {
+  if (getApps().length === 0) {
     try {
       let serviceAccount;
 
@@ -31,8 +32,8 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
         throw new Error("No se encontró FIREBASE_SERVICE_ACCOUNT ni el archivo firebase-service-account.json");
       }
 
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
+      initializeApp({
+        credential: cert(serviceAccount)
       });
       app.log.info("🚀 Firebase Admin inicializado correctamente.");
     } catch (e) {
@@ -46,7 +47,7 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
 
     try {
       // 1. Verificar el token de Firebase
-      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      const decodedToken = await getAuth().verifyIdToken(idToken);
       const email = decodedToken.email;
       const name = decodedToken.name || email?.split('@')[0] || 'Usuario';
       const alias = email?.split('@')[0] || 'user';
