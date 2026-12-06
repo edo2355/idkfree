@@ -4,24 +4,28 @@ import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
 
-// Importamos los iconos locales (SVG)
 import CommandIcon from '../assets/icons/command.svg';
 import MailIcon from '../assets/icons/mail.svg';
 import LockIcon from '../assets/icons/lock.svg';
 import LoaderIcon from '../assets/icons/loader-2.svg';
 import ArrowRightIcon from '../assets/icons/arrow-right.svg';
+import GitHubIcon from '../assets/icons/brand-github.svg';
+
+const GITHUB_CLIENT_ID = 'Ov23liBae6z8fJbngE5q';
+const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/login'; // Asegúrate que sea tu URL exacta
 
 export default function Login() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
   
-  const [activeTab, setActiveTab] = useState<'google' | 'credentials'>('google');
+  const [activeTab, setActiveTab] = useState<'google' | 'github' | 'credentials'>('google');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  // 1. LOGIN CON GOOGLE (VÍA PROXY)
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError('');
@@ -46,6 +50,12 @@ export default function Login() {
     }
   };
 
+  // 2. LOGIN CON GITHUB (REDIRECCIÓN)
+  const handleGithubLogin = () => {
+    window.location.href = `https://github.com/login/oauth/authorize?client_id=${GITHUB_CLIENT_ID}&scope=user:email&redirect_uri=${GITHUB_REDIRECT_URI}`;
+  };
+
+  // 3. LOGIN CON CREDENCIALES
   const handleCredentialsLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -82,7 +92,6 @@ export default function Login() {
           </div>
 
           <div className="z-10 flex flex-col items-center justify-center flex-1">
-            {/* Icono local con filtro para hacerlo blanco */}
             <img src={CommandIcon} alt="Logo" className="w-20 h-20 mb-6 invert opacity-80" />
             <p className="text-[#888] text-sm text-center max-w-[200px]">
               La infraestructura de confianza para eventos y talento.
@@ -97,7 +106,7 @@ export default function Login() {
         {/* Panel Derecho (Formulario) */}
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-[#0a0a0a]">
           
-          <div className="mb-8">
+          <div className="mb-6">
             <h2 className="text-4xl font-semibold text-white tracking-tight mb-2">Login</h2>
             <p className="text-[#666] text-sm">Accede a tu cuenta para continuar.</p>
           </div>
@@ -108,18 +117,29 @@ export default function Login() {
             </div>
           )}
 
-          <div className="flex gap-6 mb-8 border-b border-[#1a1a1a]">
+          {/* Tabs */}
+          <div className="flex gap-4 mb-6 border-b border-[#1a1a1a]">
             <button onClick={() => setActiveTab('google')} className={`pb-3 text-sm font-medium transition-colors ${activeTab === 'google' ? 'text-white border-b border-white' : 'text-[#666] hover:text-[#999]'}`}>Google</button>
+            <button onClick={() => setActiveTab('github')} className={`pb-3 text-sm font-medium transition-colors ${activeTab === 'github' ? 'text-white border-b border-white' : 'text-[#666] hover:text-[#999]'}`}>GitHub</button>
             <button onClick={() => setActiveTab('credentials')} className={`pb-3 text-sm font-medium transition-colors ${activeTab === 'credentials' ? 'text-white border-b border-white' : 'text-[#666] hover:text-[#999]'}`}>Credenciales</button>
           </div>
 
-          {activeTab === 'google' ? (
+          {activeTab === 'google' && (
             <button onClick={handleGoogleLogin} disabled={loading} className="w-full bg-white text-black font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-gray-200 transition-colors disabled:opacity-50 text-sm">
               {loading ? <img src={LoaderIcon} alt="loading" className="w-4 h-4 animate-spin" /> : <img src={MailIcon} alt="mail" className="w-4 h-4" />}
               {loading ? 'Conectando...' : 'Continuar con Google'}
             </button>
-          ) : (
-            <form onSubmit={handleCredentialsLogin} className="space-y-5">
+          )}
+
+          {activeTab === 'github' && (
+            <button onClick={handleGithubLogin} disabled={loading} className="w-full bg-[#24292e] text-white font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-[#2f363d] transition-colors disabled:opacity-50 text-sm">
+              <img src={GitHubIcon} alt="github" className="w-5 h-5 invert" />
+              Continuar con GitHub
+            </button>
+          )}
+
+          {activeTab === 'credentials' && (
+            <form onSubmit={handleCredentialsLogin} className="space-y-4">
               <div>
                 <label className="text-xs text-[#888] mb-2 block">Correo Electrónico</label>
                 <div className="flex items-center bg-[#111] border border-[#222] focus-within:border-white rounded-lg p-3 transition-colors">
@@ -141,7 +161,7 @@ export default function Login() {
             </form>
           )}
 
-          <p className="text-[#444] text-[10px] mt-12 text-center font-mono">
+          <p className="text-[#444] text-[10px] mt-8 text-center font-mono">
             Al continuar, aceptas nuestros Términos y Privacidad.
           </p>
         </div>

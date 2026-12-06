@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDownIcon, CheckIcon } from '@heroicons/react/24/outline';
 
 interface Props {
   options: { value: string; label: string }[];
@@ -22,13 +22,16 @@ export default function CustomDropdown({ options, value, onChange, placeholder }
         <span className={selectedOption ? 'text-white' : 'text-gray-500'}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown size={18} className={`text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDownIcon className={`w-5 h-5 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute z-50 w-full mt-2 bg-[#0a0a0a] border border-[#333] rounded-lg shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+          {/* Overlay para cerrar al hacer clic fuera */}
+          <div className="fixed inset-0 z-[9998]" onClick={() => setIsOpen(false)} />
+          
+          {/* Menú desplegable con z-index muy alto */}
+          <div className="absolute z-[9999] w-full mt-2 bg-[#0a0a0a] border border-[#333] rounded-lg shadow-2xl max-h-60 overflow-y-auto">
             {options.length === 0 && (
               <div className="p-3 text-gray-500 text-sm text-center">No hay opciones</div>
             )}
@@ -40,7 +43,7 @@ export default function CustomDropdown({ options, value, onChange, placeholder }
                 className="w-full flex items-center justify-between p-3 text-left hover:bg-[#1a1a1a] text-sm text-gray-300 hover:text-white transition-colors"
               >
                 {opt.label}
-                {value === opt.value && <Check size={16} className="text-brand-blue" />}
+                {value === opt.value && <CheckIcon className="w-4 h-4 text-white" />}
               </button>
             ))}
           </div>

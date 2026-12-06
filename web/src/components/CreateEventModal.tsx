@@ -80,7 +80,7 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div className="bg-[#0a0a0a] border border-[#222] rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh]">
         
         <div className="flex justify-between items-center p-5 border-b border-[#1a1a1a]">
           <h2 className="text-white font-bold text-lg flex items-center gap-2">
@@ -95,7 +95,7 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
           ))}
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+        <div className="p-5 space-y-4 flex-1">
           {/* PASO 1 */}
           {step === 1 && (
             <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
