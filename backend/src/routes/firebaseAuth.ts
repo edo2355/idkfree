@@ -36,7 +36,7 @@ export async function firebaseAuthRoutes(app: FastifyInstance) {
       });
       app.log.info("🚀 Firebase Admin inicializado correctamente.");
     } catch (e) {
-      app.log.error("❌ Error inicializando Firebase Admin:", e);
+      app.log.error(`❌ Error inicializando Firebase Admin: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
