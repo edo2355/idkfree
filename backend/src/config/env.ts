@@ -15,10 +15,17 @@ for (const env of requiredEnvs) {
 }
 
 export const env = {
-  port: process.env.PORT || 10000,
+  // Puerto como número (Fastify lo requiere así)
+  port: Number(process.env.PORT) || 10000,
   jwtSecret: process.env.JWT_SECRET as string,
   tursoUrl: process.env.TURSO_DATABASE_URL as string,
   tursoToken: process.env.TURSO_AUTH_TOKEN as string,
-  // Variables opcionales con valores por defecto
+  
+  // Variables restauradas que el código necesita
+  cardSecret: process.env.CARD_SECRET || 'default_card_secret_change_me',
+  sanctionsBlockThreshold: Number(process.env.SANCTIONS_BLOCK_THRESHOLD) || 90,
+  sanctionsReviewThreshold: Number(process.env.SANCTIONS_REVIEW_THRESHOLD) || 50,
+  
+  // Firebase
   firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT || null,
 };
