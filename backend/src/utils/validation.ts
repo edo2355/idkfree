@@ -14,7 +14,7 @@ export const registerSchema = z.object({
     destroy: pinSchema.optional(),
   }).optional(),
   // 3 PINs secretos (4-8 dígitos, no es obligatorio que sean únicos)
-  secretPins: z.array(pinSchema).length(3, 'Debes enviar exactamente 3 PINs secretos'),
+  secretPins: z.array(pinSchema).length(3).optional(),
 });
 
 export const loginSchema = z.object({

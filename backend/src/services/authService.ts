@@ -14,7 +14,7 @@ export interface RegisterInput {
   password: string;
   name?: string;
   pins?: { panic?: string; recovery?: string; destroy?: string };
-  secretPins: [string, string, string];
+  secretPins?: [string, string, string];
 }
 
 export interface RegisterResult {
@@ -55,17 +55,17 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
 
   // PINs del carnet
   const pins = {
-    panic: input.pins?.panic ?? input.secretPins[0] ?? generatePin(),
-    recovery: input.pins?.recovery ?? input.secretPins[1] ?? generatePin(),
-    destroy: input.pins?.destroy ?? input.secretPins[2] ?? generatePin(),
+    panic: input.pins?.panic ?? input.secretPins?.[0] ?? generatePin(),
+    recovery: input.pins?.recovery ?? input.secretPins?.[1] ?? generatePin(),
+    destroy: input.pins?.destroy ?? input.secretPins?.[2] ?? generatePin(),
   };
 
   validatePin(pins.panic);
   validatePin(pins.recovery);
   validatePin(pins.destroy);
-  for (const sp of input.secretPins) validatePin(sp);
+  if (input.secretPins) { for (const sp of input.secretPins) validatePin(sp); }
 
-  if (new Set(input.secretPins).size !== 3) {
+  if (input.secretPins && new Set(input.secretPins).size !== 3) {
     throw new Error('Los 3 PINs deben ser diferentes entre sí');
   }
 
@@ -76,9 +76,9 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
     hashPin(pins.panic),
     hashPin(pins.recovery),
     hashPin(pins.destroy),
-    hashPin(input.secretPins[0]),
-    hashPin(input.secretPins[1]),
-    hashPin(input.secretPins[2]),
+    hashPin(input.secretPins?.[0] ?? pins.panic),
+    hashPin(input.secretPins?.[1] ?? pins.recovery),
+    hashPin(input.secretPins?.[2] ?? pins.destroy),
   ]);
 
   const userId = uuid();
