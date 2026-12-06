@@ -132,10 +132,13 @@ export default function Login() {
           )}
 
           {activeTab === 'github' && (
-            <button onClick={handleGithubLogin} disabled={loading} className="w-full bg-[#24292e] text-white font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-[#2f363d] transition-colors disabled:opacity-50 text-sm">
+            <a 
+              href={`https://github.com/login/oauth/authorize?client_id=${GITHUB_CLIENT_ID}&scope=user:email&redirect_uri=${GITHUB_REDIRECT_URI}`}
+              className="w-full bg-[#24292e] text-white font-medium px-6 py-3.5 rounded-lg flex items-center justify-center gap-3 hover:bg-[#2f363d] transition-colors text-sm"
+            >
               <img src={GitHubIcon} alt="github" className="w-5 h-5 invert" />
               Continuar con GitHub
-            </button>
+            </a>
           )}
 
           {activeTab === 'credentials' && (
