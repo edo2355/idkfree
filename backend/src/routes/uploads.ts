@@ -1,49 +1,50 @@
-import type { FastifyInstance } from 'fastify';
-import { requireAuth } from '../middleware/auth.js';
-import { requireAlive } from '../middleware/requireAlive.js';
-import { createWriteStream, mkdirSync } from 'fs';
-import { pipeline } from 'stream/promises';
-import { join } from 'path';
-import { randomUUID } from 'crypto';
+import { FastifyInstance } from 'fastify';
+import { v2 as cloudinary } from 'cloudinary';
+import { Readable } from 'stream';
 
-const UPLOAD_DIR = join(process.cwd(), 'uploads');
-try { mkdirSync(UPLOAD_DIR, { recursive: true }); } catch {}
-
-const ALLOWED_MIME = [
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
-  'video/mp4', 'video/webm', 'video/quicktime',
-];
-
-const MAX_SIZE = 25 * 1024 * 1024; // 25MB
+// Cloudinary leerá automáticamente la variable CLOUDINARY_URL
+cloudinary.config(true);
 
 export async function uploadRoutes(app: FastifyInstance) {
-  app.post('/uploads', { preHandler: [requireAuth, requireAlive] }, async (req, reply) => {
-    const data = await req.file({ limits: { fileSize: MAX_SIZE } });
-    if (!data) return reply.code(400).send({ error: 'Sin archivo' });
-
-    if (!ALLOWED_MIME.includes(data.mimetype)) {
-      return reply.code(415).send({ error: 'Tipo de archivo no permitido' });
-    }
-
-    const ext = data.filename.split('.').pop() ?? 'bin';
-    const id = randomUUID();
-    const filename = `${id}.${ext}`;
-    const filepath = join(UPLOAD_DIR, filename);
-
+  app.post('/upload', async (req, reply) => {
     try {
-      await pipeline(data.file, createWriteStream(filepath));
-    } catch (err) {
-      app.log.error(err);
-      return reply.code(500).send({ error: 'Error guardando archivo' });
-    }
+      const data = await req.file();
+      if (!data) {
+        return reply.code(400).send({ error: 'No se envió ningún archivo' });
+      }
 
-    // URL pública relativa. El cliente la convierte a URL absoluta.
-    const url = `/uploads/${filename}`;
-    return reply.code(201).send({
-      id,
-      url,
-      mime: data.mimetype,
-      size: data.file.bytesRead,
-    });
+      const buffer = await data.toBuffer();
+      
+      const uploadResult = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          {
+            folder: 'idkmedia',
+            resource_type: 'auto',
+            transformation: [
+              { width: 1200, crop: 'limit' },
+              { quality: 'auto', fetch_format: 'auto' }
+            ]
+          },
+          (error, result) => {
+            if (error) reject(error);
+            else resolve(result);
+          }
+        );
+
+        const stream = Readable.from(buffer);
+        stream.pipe(uploadStream);
+      });
+
+      const result = uploadResult as any;
+      return reply.send({
+        success: true,
+        url: result.secure_url,
+        public_id: result.public_id
+      });
+
+    } catch (error: any) {
+      app.log.error(`Error subiendo a Cloudinary: ${error.message}`);
+      return reply.code(500).send({ error: 'Error al subir la imagen' });
+    }
   });
 }
