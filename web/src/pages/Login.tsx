@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
 
@@ -15,6 +15,31 @@ const GITHUB_CLIENT_ID = 'Ov23liBae6z8fJbngE5q';
 const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/auth/callback'; // Asegúrate que sea tu URL exacta
 
 export default function Login() {
+  useEffect(() => {
+    const checkRedirect = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          const idToken = await result.user.getIdToken();
+          const res = await fetch('https://idkfree.onrender.com/api/auth/firebase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            login(data.accessToken, data.user);
+            navigate('/dashboard');
+          } else {
+            setError(data.error || 'Error validando token');
+          }
+        }
+      } catch (err: any) {
+        setError(err.message || 'Error en el redirect de Google');
+      }
+    };
+    checkRedirect();
+  }, []);
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
   
@@ -30,7 +55,7 @@ export default function Login() {
     setLoading(true);
     setError('');
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      await signInWithRedirect(auth, googleProvider);
       const idToken = await result.user.getIdToken();
 
       const res = await fetch('https://idkfree.onrender.com/api/auth/firebase', {
