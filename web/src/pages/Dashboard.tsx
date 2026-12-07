@@ -1,141 +1,364 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import CreateEventModal from '../components/CreateEventModal';
-import { useState, useEffect } from 'react';
-import { Wallet, ShieldCheck, Key, Lock, Activity, Megaphone, ArrowUpRight, Ticket, ShoppingBag, Terminal, Loader2 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
-import { useUIStore } from '../stores/uiStore';
+
+// Iconos SVG locales
+import WalletIcon from '../assets/icons/wallet.svg';
+import ShieldIcon from '../assets/icons/shield.svg';
+import KeyIcon from '../assets/icons/key.svg';
+import LockIcon from '../assets/icons/lock.svg';
+import ActivityIcon from '../assets/icons/chart-bar.svg';
+import MegaphoneIcon from '../assets/icons/bell.svg';
+import TicketIcon from '../assets/icons/ticket.svg';
+import BagIcon from '../assets/icons/shopping-bag.svg';
+import TerminalIcon from '../assets/icons/command.svg';
 
 export default function Dashboard() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const { user, token } = useAuthStore();
-  const { showToast } = useUIStore();
-  
-  const [trustScore, setTrustScore] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  // Consultar el Trust Score real al backend
-  useEffect(() => {
-    const fetchTrustScore = async () => {
-      if (!token) return;
-      try {
-        const res = await fetch('https://idkfree.onrender.com/api/user/trust', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setTrustScore(data.trust_score);
-        }
-      } catch (error) {
-        console.error('Error obteniendo trust score:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTrustScore();
-  }, [token]);
-
-  const balance = 0.00;
-  const escrowActive = 0;
-  const apiKeys = 0;
-
-  const modules = [
-    { id: 'kyc', name: 'KYC Identity', status: trustScore > 10 ? 'Verificado' : 'Pendiente', color: trustScore > 10 ? 'text-green-500' : 'text-yellow-500', icon: ShieldCheck, action: 'Verificar' },
-    { id: 'wallet', name: 'QvaPay Wallet', status: 'Conectado', color: 'text-green-500', icon: Wallet, action: 'Gestionar' },
-    { id: 'escrow', name: 'Escrow Deals', status: 'Activo', color: 'text-brand-blue', icon: Lock, action: 'Ver Contratos' },
-    { id: 'api', name: 'Developer API', status: 'Sin Llaves', color: 'text-gray-500', icon: Key, action: 'Crear API Key' },
-    { id: 'shop', name: 'IDK Shop', status: 'Vendedor', color: 'text-green-500', icon: ShoppingBag, action: 'Ir al Shop' },
-    { id: 'ticket', name: 'Ticketera', status: 'Organizador', color: 'text-brand-blue', icon: Ticket, action: 'Crear Evento' },
-  ];
+  const { user } = useAuthStore();
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-end mb-4">
-        <button onClick={() => setIsModalOpen(true)} className="bg-brand-blue text-black font-bold px-4 py-2 rounded-lg">
-          + Crear Evento
-        </button>
-      </div>
-      <CreateEventModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-        
+    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500 p-6 font-sans">
       
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 dark:border-brand-border pb-4 transition-colors">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-[#1a1a1a] pb-6 gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white font-mono tracking-tight flex items-center gap-3">
-            <Terminal size={28} className="text-brand-blue" />
+          <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
             CONTROL_PANEL
           </h1>
-          <p className="text-gray-500 text-sm mt-1 font-mono">Bienvenido, <span className="text-gray-900 dark:text-white">@{user?.alias || 'usuario'}</span></p>
+          <p className="text-gray-500 text-sm mt-1">Bienvenido, @{user?.alias || 'usuario'}</p>
         </div>
-        <div className="flex gap-2 mt-4 md:mt-0">
-          <span className="px-3 py-1 bg-green-500/10 text-green-500 border border-green-500/20 rounded text-xs font-mono flex items-center gap-2">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div> SISTEMA ONLINE
-          </span>
+        <div className="flex gap-3">
+          <div className="px-3 py-1.5 bg-[#0a0a0a] border border-[#222] rounded flex items-center gap-2 text-xs font-mono text-green-500">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> SISTEMA ONLINE
+          </div>
         </div>
       </div>
 
+      {/* Tarjetas de Resumen (Grid 2x2) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border p-5 rounded-lg relative overflow-hidden group transition-colors">
-          <div className="absolute -right-4 -top-4 text-gray-100 dark:text-white/5 group-hover:text-brand-blue/10 transition-colors"><Wallet size={100} /></div>
-          <p className="text-xs font-mono text-gray-500 mb-2 relative z-10">BALANCE DISPONIBLE</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-2 relative z-10">${balance.toFixed(2)} <span className="text-sm text-gray-500">USD</span></p>
-          <button onClick={() => showToast('Generando factura en QvaPay...', 'info')} className="text-xs text-brand-blue font-mono flex items-center gap-1 hover:underline relative z-10">Recargar Saldo <ArrowUpRight size={12} /></button>
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">BALANCE DISPONIBLE</p>
+            <img src={WalletIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">$0.00 <span className="text-sm text-gray-500 font-normal">USD</span></p>
+            <Link to="/wallet" className="text-xs text-white hover:underline mt-2 inline-block">Recargar Saldo →</Link>
+          </div>
         </div>
 
-        <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border p-5 rounded-lg relative overflow-hidden group transition-colors">
-          <div className="absolute -right-4 -top-4 text-gray-100 dark:text-white/5 group-hover:text-brand-blue/10 transition-colors"><ShieldCheck size={100} /></div>
-          <p className="text-xs font-mono text-gray-500 mb-2 relative z-10">TRUST SCORE REAL</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-2 relative z-10">
-            {loading ? <Loader2 className="animate-spin inline" size={24}/> : trustScore} <span className="text-sm text-gray-500">/ 100</span>
-          </p>
-          <button onClick={() => showToast('Iniciando proceso KYC...', 'info')} className="text-xs text-brand-blue font-mono flex items-center gap-1 hover:underline relative z-10">Aumentar Score <ArrowUpRight size={12} /></button>
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">TRUST SCORE REAL</p>
+            <img src={ShieldIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">10 <span className="text-sm text-gray-500 font-normal">/ 100</span></p>
+            <Link to="/profile" className="text-xs text-white hover:underline mt-2 inline-block">Aumentar Score →</Link>
+          </div>
         </div>
 
-        <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border p-5 rounded-lg relative overflow-hidden group transition-colors">
-          <div className="absolute -right-4 -top-4 text-gray-100 dark:text-white/5 group-hover:text-brand-blue/10 transition-colors"><Lock size={100} /></div>
-          <p className="text-xs font-mono text-gray-500 mb-2 relative z-10">CONTRATOS EN GARANTÍA</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-2 relative z-10">{escrowActive}</p>
-          <button onClick={() => showToast('Cargando contratos Escrow...', 'info')} className="text-xs text-brand-blue font-mono flex items-center gap-1 hover:underline relative z-10">Ver Contratos <ArrowUpRight size={12} /></button>
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">CONTRATOS EN GARANTÍA</p>
+            <img src={LockIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Ver Contratos →</span>
+          </div>
         </div>
 
-        <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border p-5 rounded-lg relative overflow-hidden group transition-colors">
-          <div className="absolute -right-4 -top-4 text-gray-100 dark:text-white/5 group-hover:text-brand-blue/10 transition-colors"><Key size={100} /></div>
-          <p className="text-xs font-mono text-gray-500 mb-2 relative z-10">API KEYS B2B</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white mb-2 relative z-10">{apiKeys}</p>
-          <button onClick={() => showToast('Generando nueva API Key...', 'info')} className="text-xs text-brand-blue font-mono flex items-center gap-1 hover:underline relative z-10">Crear Llave <ArrowUpRight size={12} /></button>
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">API KEYS B2B</p>
+            <img src={KeyIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Crear Llave →</span>
+          </div>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border rounded-lg transition-colors">
-        <div className="p-4 border-b border-gray-200 dark:border-brand-border flex items-center justify-between">
-          <h2 className="text-sm font-mono text-gray-900 dark:text-white tracking-widest uppercase flex items-center gap-2"><Activity size={16} className="text-brand-blue" /> Estado de los Módulos</h2>
+      {/* Estado de los Módulos */}
+      <div>
+        <h2 className="text-sm text-gray-500 font-mono mb-4 flex items-center gap-2"><img src={ActivityIcon} className="w-4 h-4 invert opacity-50"/> ESTADO DE LOS MÓDULOS</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {/* Módulo KYC*/[200~cd ~/idkfree/web
+cat << 'EOF' > src/pages/Dashboard.tsx
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import CreateEventModal from '../components/CreateEventModal';
+import { useAuthStore } from '../stores/authStore';
+
+// Iconos SVG locales
+import WalletIcon from '../assets/icons/wallet.svg';
+import ShieldIcon from '../assets/icons/shield.svg';
+import KeyIcon from '../assets/icons/key.svg';
+import LockIcon from '../assets/icons/lock.svg';
+import ActivityIcon from '../assets/icons/chart-bar.svg';
+import MegaphoneIcon from '../assets/icons/bell.svg';
+import TicketIcon from '../assets/icons/ticket.svg';
+import BagIcon from '../assets/icons/shopping-bag.svg';
+import TerminalIcon from '../assets/icons/command.svg';
+
+export default function Dashboard() {
+  const { user } = useAuthStore();
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500 p-6 font-sans">
+      
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-[#1a1a1a] pb-6 gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            CONTROL_PANEL
+          </h1>
+          <p className="text-gray-500 text-sm mt-1">Bienvenido, @{user?.alias || 'usuario'}</p>
         </div>
-        <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {modules.map((mod) => (
-            <div key={mod.id} className="border border-gray-200 dark:border-brand-border rounded-lg p-4 flex items-center justify-between hover:border-brand-blue/50 transition-colors bg-gray-50 dark:bg-[#050505]">
-              <div className="flex items-center gap-4">
-                <div className="p-2 bg-white dark:bg-brand-dark border border-gray-200 dark:border-brand-border rounded shadow-sm">
-                  <mod.icon size={20} className={mod.color} />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">{mod.name}</h3>
-                  <p className={`text-[10px] font-mono ${mod.color}`}>{mod.status}</p>
-                </div>
+        <div className="flex gap-3">
+          <div className="px-3 py-1.5 bg-[#0a0a0a] border border-[#222] rounded flex items-center gap-2 text-xs font-mono text-green-500">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> SISTEMA ONLINE
+          </div>
+        </div>
+      </div>
+
+      {/* Tarjetas de Resumen (Grid 2x2) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">BALANCE DISPONIBLE</p>
+            <img src={WalletIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">$0.00 <span className="text-sm text-gray-500 font-normal">USD</span></p>
+            <Link to="/wallet" className="text-xs text-white hover:underline mt-2 inline-block">Recargar Saldo →</Link>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">TRUST SCORE REAL</p>
+            <img src={ShieldIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">10 <span className="text-sm text-gray-500 font-normal">/ 100</span></p>
+            <Link to="/profile" className="text-xs text-white hover:underline mt-2 inline-block">Aumentar Score →</Link>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">CONTRATOS EN GARANTÍA</p>
+            <img src={LockIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Ver Contratos →</span>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">API KEYS B2B</p>
+            <img src={KeyIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Crear Llave →</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Estado de los Módulos */}
+      <div>
+        <h2 className="text-sm text-gray-500 font-mono mb-4 flex items-center gap-2"><img src={ActivityIcon} className="w-4 h-4 invert opacity-50"/> ESTADO DE LOS MÓDULOS</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {/* Módulo KYC */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={ShielIccd c[200~cd ~/idkfree/web
+cat << 'EOF' > src/pages/Dashboard.tsx
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import CreateEventModal from '../components/CreateEventModal';
+import { useAuthStore } from '../stores/authStore';
+
+// Iconos SVG locales
+import WalletIcon from '../assets/icons/wallet.svg';
+import ShieldIcon from '../assets/icons/shield.svg';
+import KeyIcon from '../assets/icons/key.svg';
+import LockIcon from '../assets/icons/lock.svg';
+import ActivityIcon from '../assets/icons/chart-bar.svg';
+import MegaphoneIcon from '../assets/icons/bell.svg';
+import TicketIcon from '../assets/icons/ticket.svg';
+import BagIcon from '../assets/icons/shopping-bag.svg';
+import TerminalIcon from '../assets/icons/command.svg';
+
+export default function Dashboard() {
+  const { user } = useAuthStore();
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500 p-6 font-sans">
+      
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-[#1a1a1a] pb-6 gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+            CONTROL_PANEL
+          </h1>
+          <p className="text-gray-500 text-sm mt-1">Bienvenido, @{user?.alias || 'usuario'}</p>
+        </div>
+        <div className="flex gap-3">
+          <div className="px-3 py-1.5 bg-[#0a0a0a] border border-[#222] rounded flex items-center gap-2 text-xs font-mono text-green-500">
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> SISTEMA ONLINE
+          </div>
+        </div>
+      </div>
+
+      {/* Tarjetas de Resumen (Grid 2x2) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">BALANCE DISPONIBLE</p>
+            <img src={WalletIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">$0.00 <span className="text-sm text-gray-500 font-normal">USD</span></p>
+            <Link to="/wallet" className="text-xs text-white hover:underline mt-2 inline-block">Recargar Saldo →</Link>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">TRUST SCORE REAL</p>
+            <img src={ShieldIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">10 <span className="text-sm text-gray-500 font-normal">/ 100</span></p>
+            <Link to="/profile" className="text-xs text-white hover:underline mt-2 inline-block">Aumentar Score →</Link>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">CONTRATOS EN GARANTÍA</p>
+            <img src={LockIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Ver Contratos →</span>
+          </div>
+        </div>
+
+        <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-6 rounded-xl flex flex-col justify-between hover:border-[#333] transition-colors group">
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-xs text-gray-500 font-mono">API KEYS B2B</p>
+            <img src={KeyIcon} className="w-6 h-6 invert opacity-20 group-hover:opacity-50 transition-opacity" />
+          </div>
+          <div>
+            <p className="text-3xl font-bold text-white">0</p>
+            <span className="text-xs text-gray-500 mt-2 inline-block">Crear Llave →</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Estado de los Módulos */}
+      <div>
+        <h2 className="text-sm text-gray-500 font-mono mb-4 flex items-center gap-2"><img src={ActivityIcon} className="w-4 h-4 invert opacity-50"/> ESTADO DE LOS MÓDULOS</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {/* Módulo KYC */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={ShieldIcon} className="w-5 h-5 invert opacity-70" />
               </div>
-              <button onClick={() => showToast(`Abriendo módulo: ${mod.name}`, 'success')} className="text-xs font-mono text-brand-blue hover:text-blue-400 border border-brand-blue/20 px-3 py-1.5 rounded hover:bg-brand-blue/5 transition-colors">
-                {mod.action}
-              </button>
+              <div>
+                <p className="text-sm text-white font-medium">KYC Identity</p>
+                <p className="text-xs text-yellow-500">Pendiente</p>
+              </div>
             </div>
-          ))}
+            <button className="text-xs px-3 py-1.5 border border-[#333] rounded text-gray-300 hover:text-white hover:bg-[#222] transition-colors">Verificar</button>
+          </div>
+
+          {/* Módulo Billetera */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={WalletIcon} className="w-5 h-5 invert opacity-70" />
+              </div>
+              <div>
+                <p className="text-sm text-white font-medium">QvaPay Wallet</p>
+                <p className="text-xs text-green-500">Conectado</p>
+              </div>
+            </div>
+            <Link to="/wallet" className="text-xs px-3 py-1.5 border border-[#333] rounded text-gray-300 hover:text-white hover:bg-[#222] transition-colors">Gestionar</Link>
+          </div>
+
+          {/* Módulo Ticketera */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={TicketIcon} className="w-5 h-5 invert opacity-70" />
+              </div>
+              <div>
+                <p className="text-sm text-white font-medium">Ticketera</p>
+                <p className="text-xs text-green-500">Organizador</p>
+              </div>
+            </div>
+            <button onClick={() => setIsEventModalOpen(true)} className="text-xs px-3 py-1.5 border border-[#333] rounded text-gray-300 hover:text-white hover:bg-[#222] transition-colors">Crear Evento</button>
+          </div>
+
+          {/* Módulo Catálogo */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={BagIcon} className="w-5 h-5 invert opacity-70" />
+              </div>
+              <div>
+                <p className="text-sm text-white font-medium">IDK Shop</p>
+                <p className="text-xs text-green-500">Vendedor</p>
+              </div>
+            </div>
+            <Link to="/catalog" className="text-xs px-3 py-1.5 border border-[#333] rounded text-gray-300 hover:text-white hover:bg-[#222] transition-colors">Ir al Shop</Link>
+          </div>
+
+          {/* Módulo Developer API */}
+          <div className="bg-[#0a0a0a] border border-[#1a1a1a] p-4 rounded-lg flex items-center justify-between hover:border-[#333] transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center border border-[#222]">
+                <img src={TerminalIcon} className="w-5 h-5 invert opacity-70" />
+              </div>
+              <div>
+                <p className="text-sm text-white font-medium">Developer API</p>
+                <p className="text-xs text-yellow-500">Sin Llaves</p>
+              </div>
+            </div>
+            <button className="text-xs px-3 py-1.5 border border-[#333] rounded text-gray-300 hover:text-white hover:bg-[#222] transition-colors">Crear API Key</button>
+          </div>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-brand-panel border border-gray-200 dark:border-brand-border rounded-lg transition-colors">
-        <div className="p-4 border-b border-gray-200 dark:border-brand-border flex items-center gap-2">
-          <Megaphone size={16} className="text-brand-blue" />
-          <h2 className="text-sm font-mono text-gray-900 dark:text-white tracking-widest uppercase">Actividad Reciente</h2>
-        </div>
-        <div className="p-8 text-center text-gray-500 text-sm font-mono">
-          No hay transacciones recientes en el sistema.
+      {/* Actividad Reciente */}
+      <div className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-6 mt-8">
+        <h2 className="text-sm text-gray-500 font-mono mb-4 flex items-center gap-2">
+          <img src={MegaphoneIcon} className="w-4 h-4 invert opacity-50"/> ACTIVIDAD RECIENTE
+        </h2>
+        <div className="text-center py-8 border border-dashed border-[#222] rounded-lg">
+          <p className="text-gray-500 text-sm font-mono">No hay transacciones recientes en el sistema.</p>
         </div>
       </div>
+
+      <CreateEventModal isOpen={isEventModalOpen} onClose={() => setIsEventModalOpen(false)} />
     </div>
   );
 }
