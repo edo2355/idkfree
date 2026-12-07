@@ -11,7 +11,7 @@ export async function proxyAuthRoutes(app: FastifyInstance) {
         method: req.method,
         headers: {
           'Content-Type': 'application/json',
-          'Origin': 'https://idkfree-1.onrender.com',
+          
         },
         body: req.method !== 'GET' && req.method !== 'HEAD' ? JSON.stringify(req.body) : undefined,
       });
@@ -34,7 +34,7 @@ export async function proxyAuthRoutes(app: FastifyInstance) {
         method: req.method,
         headers: {
           'Content-Type': 'application/json',
-          'Origin': 'https://idkfree-1.onrender.com',
+          
         },
         body: req.method !== 'GET' && req.method !== 'HEAD' ? JSON.stringify(req.body) : undefined,
       });
