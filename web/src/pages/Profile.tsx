@@ -25,7 +25,7 @@ export default function Profile() {
   const [linkingTelegram, setLinkingTelegram] = useState(false);
 
   // ⚠️ CAMBIA ESTO POR EL NOMBRE DE TU BOT
-  const TELEGRAM_BOT_USERNAME = 'IDKMEDIA_Oficial_bot'; 
+  const TELEGRAM_BOT_USERNAME = 'Idkmedia_oficial_bot'; 
 
   const fetchProfile = async () => {
     if (!token) return;

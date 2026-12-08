@@ -56,3 +56,17 @@ backend/firebase-service-account.json
 backend/firebase-service-account.json
 backend/firebase-service-account*
 backend/*.json.json
+
+# Scripts de diagnóstico con secretos (NUNCA subir)
+backend/enable_api.sh
+backend/get_key_id.cjs
+backend/get_token.cjs
+backend/list_keys.sh
+backend/remove_restrictions.sh
+backend/test_render_google.sh
+check_web_logs.sh
+get_key_id.js
+web/reparar_lucide.sh
+web/reparar_lucide_v2.sh
+firebase-service-account*.json
+*.service-account.json
