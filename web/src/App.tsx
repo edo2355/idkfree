@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Páginas Públicas
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import AuthCallback from './pages/AuthCallback';
 
 // Páginas Protegidas (dentro del Dashboard)
@@ -22,6 +23,7 @@ function App() {
         {/* 1. Landing Page (Pública) */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
 
         {/* 2. Rutas Protegidas (Requieren Login y tienen el Menú Lateral) */}
