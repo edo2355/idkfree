@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
+
+const GITHUB_CLIENT_ID = 'Ov23liBae6z8fJbngE5q';
+const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/auth/callback';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -10,6 +15,41 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const checkRedirect = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          const idToken = await result.user.getIdToken();
+          const res = await fetch('https://idkfree.onrender.com/api/auth/firebase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            login(data.accessToken, data.user);
+            navigate('/dashboard');
+          } else {
+            setError(data.error || 'Error validando token');
+          }
+        }
+      } catch (err) { console.error(err); }
+    };
+    checkRedirect();
+  }, [navigate, login]);
+
+  const handleGoogleRegister = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      setError(err.message || 'Error con Google');
+      setLoading(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,12 +72,29 @@ export default function Register() {
     }
   };
 
+  const githubUrl = 'https://github.com/login/oauth/authorize?client_id=' + GITHUB_CLIENT_ID + '&scope=user:email&redirect_uri=' + encodeURIComponent(GITHUB_REDIRECT_URI);
+
   return (
     <div className="min-h-screen bg-black flex items-center justify-center p-4">
       <div className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-8 w-full max-w-md">
         <h1 className="text-white text-3xl font-bold mb-2">Crear cuenta</h1>
         <p className="text-gray-500 text-sm mb-6">Unete a IDKMEDIA</p>
         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+
+        <div className="space-y-3 mb-6">
+          <button onClick={handleGoogleRegister} type="button" disabled={loading} className="w-full bg-white text-black font-medium p-3 rounded disabled:opacity-50">
+            {loading ? 'Conectando...' : 'Registrarse con Google'}
+          </button>
+          <a href={githubUrl} className="w-full bg-[#24292e] text-white font-medium p-3 rounded flex items-center justify-center text-center block">
+            Registrarse con GitHub
+          </a>
+          <div className="flex items-center gap-3 my-2">
+            <div className="flex-1 h-px bg-[#222]"></div>
+            <span className="text-xs text-gray-500">O con email</span>
+            <div className="flex-1 h-px bg-[#222]"></div>
+          </div>
+        </div>
+
         <form onSubmit={submit}>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" required className="w-full bg-[#111] border border-[#222] text-white p-3 rounded mb-3" />
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="w-full bg-[#111] border border-[#222] text-white p-3 rounded mb-3" />
