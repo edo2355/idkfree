@@ -25,7 +25,7 @@ export async function uploadRoutes(app: FastifyInstance) {
               { quality: 'auto', fetch_format: 'auto' }
             ]
           },
-          (error, result) => {
+          (error: any, result: any) => {
             if (error) reject(error);
             else resolve(result);
           }

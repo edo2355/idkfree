@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 import { useAuthStore } from '../stores/authStore';
+import LegalModal from '../components/LegalModal';
 
 const GITHUB_CLIENT_ID = 'Ov23liBae6z8fJbngE5q';
 const GITHUB_REDIRECT_URI = 'https://idkfree-1.onrender.com/auth/callback';
@@ -15,6 +16,8 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   useEffect(() => {
     const checkRedirect = async () => {
@@ -78,6 +81,10 @@ export default function Register() {
     <div className="min-h-screen bg-black flex items-center justify-center p-4">
       <div className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-8 w-full max-w-md">
         <h1 className="text-white text-3xl font-bold mb-2">Crear cuenta</h1>
+        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 mb-6 text-left">
+          <p className="text-xs text-yellow-500 font-medium mb-1">Aviso importante para usuarios en Cuba:</p>
+          <p className="text-xs text-gray-400">Si te encuentras en Cuba, necesitarás una VPN activa para registrarte o iniciar sesión con Google o GitHub. Si no cuentas con una, por favor utiliza el registro con email y contraseña.</p>
+        </div>
         <p className="text-gray-500 text-sm mb-6">Unete a IDKMEDIA</p>
         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
 
