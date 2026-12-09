@@ -1,30 +1,27 @@
 import { FastifyInstance } from 'fastify';
 
 export async function proxyAuthRoutes(app: FastifyInstance) {
-  // Proxy para Firebase Auth
   app.all('/proxy/firebase/*', async (req: any, reply) => {
     const originalUrl = req.raw.url;
     let pathWithQuery = originalUrl.replace('/api/proxy/firebase', '');
-    
-    // 🔥 ENRUTAMIENTO INTELIGENTE
-    let targetUrl = '';
-    
-    // getProjectConfig → www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig
+
+    // 🔥 INTERCEPTAR: getProjectConfig (el SDK lo llama al inicio y falla)
     if (pathWithQuery.includes('/v1/projects')) {
-      const queryString = pathWithQuery.split('?')[1] || '';
-      targetUrl = `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?${queryString}`;
-    } 
+      app.log.info('🔥 Interceptado: /v1/projects → devolviendo JSON dummy');
+      return reply.send({ 
+        projectId: 'idkmedia-4553d',
+        authorizedDomains: ['idkfree-1.onrender.com', 'localhost']
+      });
+    }
+
     // securetoken
-    else if (pathWithQuery.includes('/v1/token')) {
-      targetUrl = `https://securetoken.googleapis.com${pathWithQuery}`;
+    let targetUrl = '';
+    if (pathWithQuery.includes('/v1/token')) {
+      targetUrl = 'https://securetoken.googleapis.com' + pathWithQuery;
+    } else {
+      targetUrl = 'https://identitytoolkit.googleapis.com' + pathWithQuery;
     }
-    // Todo lo demás va a identitytoolkit
-    else {
-      targetUrl = `https://identitytoolkit.googleapis.com${pathWithQuery}`;
-    }
-    
-    app.log.info(`Proxy → ${targetUrl}`);
-    
+
     try {
       const response = await fetch(targetUrl, {
         method: req.method,
@@ -34,7 +31,7 @@ export async function proxyAuthRoutes(app: FastifyInstance) {
       const data = await response.json();
       return reply.code(response.status).send(data);
     } catch (error: any) {
-      app.log.error(`Error en Proxy Firebase: ${error.message}`);
+      app.log.error('Error en Proxy Firebase: ' + error.message);
       return reply.code(500).send({ error: 'Error de conexión con Google' });
     }
   });

@@ -17,7 +17,7 @@ import { callRoutes } from './routes/calls.js';
 import { logRoutes } from './routes/logs.js';
 import { qvapayWebhookRoutes } from './routes/qvapayWebhook.js';
 import { catalogRoutes } from './routes/catalog.js';
-import { verificationRoutes } from './routes/verification.js';
+
 import { authRoutes } from './routes/auth.js';
 import { postRoutes } from './routes/posts.js';
 import { storyRoutes } from './routes/stories.js';
@@ -83,7 +83,7 @@ await app.register(callRoutes, { prefix: '/api' });
   app.register(supplierRoutes, { prefix: '/api' });
   app.register(influencerRoutes, { prefix: '/api' });
   app.register(crossBorderAdminRoutes, { prefix: '/api' });
-  app.register(verificationRoutes, { prefix: '/api' });
+  
   app.register(catalogRoutes, { prefix: '/api' });
   
 // ============================================================
