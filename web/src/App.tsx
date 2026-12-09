@@ -6,6 +6,10 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Mensajeria from './pages/Mensajeria';
+import Reservas from './pages/Reservas';
+import EventCreator from './pages/EventCreator';
+import Deportes from './pages/Deportes';
 import AuthCallback from './pages/AuthCallback';
 
 // Páginas Protegidas (dentro del Dashboard)
@@ -35,6 +39,10 @@ function App() {
             <Route path="/venues" element={<Venues />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/mensajeria" element={<Mensajeria />} />
+            <Route path="/reservas" element={<Reservas />} />
+            <Route path="/event-creator" element={<EventCreator />} />
+            <Route path="/deportes" element={<Deportes />} />
           </Route>
         </Route>
 
