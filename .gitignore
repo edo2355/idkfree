@@ -70,3 +70,7 @@ web/reparar_lucide.sh
 web/reparar_lucide_v2.sh
 firebase-service-account*.json
 *.service-account.json
+
+# Repos de investigación (no subir)
+docs/research-repos-clave/
+docs/research-repos/
