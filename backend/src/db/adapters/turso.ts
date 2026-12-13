@@ -20,6 +20,11 @@ function getClient(): Client {
 }
 
 function translate(sql: string, params: any[] = []): { sql: string; args: any[] } {
+  // Si el SQL ya usa el estilo '?' de SQLite, pasamos los params tal cual
+  if (sql.includes('?') && !/\$\d+/.test(sql)) {
+    return { sql, args: params };
+  }
+  // Si usa estilo Postgres ($1, $2), lo traducimos a '?'
   const args: any[] = [];
   const outSql = sql.replace(/\$(\d+)/g, (_, n) => {
     const idx = parseInt(n, 10) - 1;
