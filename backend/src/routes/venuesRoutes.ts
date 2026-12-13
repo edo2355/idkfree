@@ -9,6 +9,16 @@ export async function venuesRoutes(app: FastifyInstance) {
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });
 
+  app.get('/venues/countries', async (req: any, reply) => {
+    try {
+      const { continent } = req.query;
+      if (!continent) return reply.code(400).send({ error: 'continent es requerido' });
+      // Asumimos que la columna se llama 'country'. Si falla, ajustamos.
+      const res = await query('SELECT DISTINCT country FROM venues WHERE continent = ? AND country IS NOT NULL ORDER BY country ASC', [continent]);
+      return reply.send({ countries: res.rows.map((r: any) => r.country) });
+    } catch (e: any) { return reply.code(500).send({ error: e.message }); }
+  });
+
   app.get('/venues', async (req: any, reply) => {
     try {
       const { continent } = req.query;
