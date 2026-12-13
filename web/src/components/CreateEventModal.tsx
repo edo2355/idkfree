@@ -50,10 +50,18 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
 
   useEffect(() => {
     if (continent && country) {
-      fetch(`${API_URL}/venues?continent=${continent}`).then(res => res.json()).then(data => {
-        const filtered = data.venues.filter((v: any) => v.country === country);
-        setVenues(filtered);
-      });
+      fetch(`${API_URL}/venues?continent=${continent}`)
+        .then(res => res.json())
+        .then(data => {
+          // Blindaje: si data.venues no es un array, usamos uno vacío
+          const list = Array.isArray(data?.venues) ? data.venues : [];
+          const filtered = list.filter((v: any) => v.country === country);
+          setVenues(filtered);
+        })
+        .catch(err => {
+          console.error("Error cargando recintos:", err);
+          setVenues([]);
+        });
     }
   }, [country]);
 
