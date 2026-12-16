@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import crypto from 'crypto';
 import { queryWithFailover as query } from '../db/adapters/index.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const BENEFITS_DEFAULT = [
   'Logo on website', 'Logo on printed materials', 'Social media mention',
@@ -9,7 +10,7 @@ const BENEFITS_DEFAULT = [
 ];
 
 export async function sponsorsRoutes(app: FastifyInstance) {
-  app.post('/sponsors/profile', async (req: any, reply) => {
+  app.post('/sponsors/profile', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { company_name, company_logo, website, industry, description, country } = req.body;
     const userId = (req as any).userId;
     if (!company_name) return reply.code(400).send({ error: 'company_name requerido' });
@@ -33,7 +34,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/sponsors/profile', async (req: any, reply) => {
+  app.get('/sponsors/profile', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const userId = (req as any).userId;
     try {
       const res = await query('SELECT * FROM sponsors WHERE user_id = ?', [userId]);
@@ -44,7 +45,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/packages', async (req: any, reply) => {
+  app.post('/sponsors/packages', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { event_id, name, tier, price, description, benefits, max_sponsors, deadline } = req.body;
     const organizerId = (req as any).userId;
     if (!event_id || !name || !price) return reply.code(400).send({ error: 'Faltan datos' });
@@ -75,7 +76,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.delete('/sponsors/packages/:packageId', async (req: any, reply) => {
+  app.delete('/sponsors/packages/:packageId', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       await query('UPDATE sponsorship_packages SET is_active = 0 WHERE id = ?', [req.params.packageId]);
       return reply.send({ success: true });
@@ -84,7 +85,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/inquiries', async (req: any, reply) => {
+  app.post('/sponsors/inquiries', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { package_id, contact_name, contact_email, contact_phone, message } = req.body;
     const userId = (req as any).userId;
     if (!package_id || !contact_name || !contact_email) {
@@ -109,7 +110,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/sponsors/inquiries/:eventId', async (req: any, reply) => {
+  app.get('/sponsors/inquiries/:eventId', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const res = await query(
         `SELECT i.*, s.company_name, s.company_logo, p.name as package_name, p.price
@@ -125,7 +126,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/inquiries/:inquiryId/approve', async (req: any, reply) => {
+  app.post('/sponsors/inquiries/:inquiryId/approve', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const inqRes = await query('SELECT * FROM sponsorship_inquiries WHERE id = ?', [req.params.inquiryId]);
       if (inqRes.rows.length === 0) return reply.code(404).send({ error: 'Inquiry no encontrada' });
@@ -163,7 +164,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/deliverables', async (req: any, reply) => {
+  app.post('/sponsors/deliverables', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { edition_sponsor_id, title, description, due_date } = req.body;
     if (!edition_sponsor_id || !title) return reply.code(400).send({ error: 'Faltan datos' });
     try {
@@ -178,7 +179,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/sponsors/deliverables/:editionSponsorId', async (req: any, reply) => {
+  app.get('/sponsors/deliverables/:editionSponsorId', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const res = await query(
         'SELECT * FROM sponsor_deliverables WHERE edition_sponsor_id = ? ORDER BY created_at ASC',
@@ -190,7 +191,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.put('/sponsors/deliverables/:id/submit', async (req: any, reply) => {
+  app.put('/sponsors/deliverables/:id/submit', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { proof_url } = req.body;
     try {
       await query(
@@ -203,7 +204,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.put('/sponsors/deliverables/:id/review', async (req: any, reply) => {
+  app.put('/sponsors/deliverables/:id/review', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { status, feedback } = req.body;
     if (!['approved', 'rejected'].includes(status)) return reply.code(400).send({ error: 'status invalido' });
     try {
@@ -217,7 +218,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/matches', async (req: any, reply) => {
+  app.post('/sponsors/matches', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { event_id, sponsor_id, score, factors } = req.body;
     if (!event_id || !sponsor_id) return reply.code(400).send({ error: 'Faltan datos' });
     try {
@@ -232,7 +233,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/sponsors/matches/:sponsorId', async (req: any, reply) => {
+  app.get('/sponsors/matches/:sponsorId', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const res = await query(
         'SELECT * FROM sponsor_matches WHERE sponsor_id = ? ORDER BY score DESC LIMIT 20',
@@ -244,7 +245,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/sponsors/messages', async (req: any, reply) => {
+  app.post('/sponsors/messages', { preHandler: [requireAuth] }, async (req: any, reply) => {
     const { conversation_id, content } = req.body;
     const senderId = (req as any).userId;
     if (!conversation_id || !content) return reply.code(400).send({ error: 'Faltan datos' });
@@ -264,7 +265,7 @@ export async function sponsorsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/sponsors/messages/:conversationId', async (req: any, reply) => {
+  app.get('/sponsors/messages/:conversationId', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const res = await query(
         'SELECT * FROM sponsor_messages WHERE conversation_id = ? ORDER BY created_at ASC LIMIT 100',
