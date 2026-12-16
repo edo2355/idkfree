@@ -13,13 +13,18 @@ export default function Catalog() {
       try {
         // SOLO productos
         const res = await fetch(`https://idkfree.onrender.com/api/catalog/products`);
-        if (res.ok) setProducts(await res.json());
+        if (res.ok) {
+          const data = await res.json();
+          // Backend puede devolver {items:[]}, {products:[]} o array directo
+          const list = Array.isArray(data) ? data : (data?.items || data?.products || []);
+          setProducts(list);
+        }
       } catch (error) { console.error(error); } finally { setLoading(false); }
     };
     fetchProducts();
   }, []);
 
-  const filteredProducts = products.filter(p => p.title?.toLowerCase().includes(search.toLowerCase()));
+  const filteredProducts = (Array.isArray(products) ? products : []).filter(p => p.title?.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500 p-6">
