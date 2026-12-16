@@ -19,6 +19,7 @@ import Ticketera from './pages/Ticketera';
 import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
+import SponsorsDashboard from './pages/SponsorsDashboard';
 
 function App() {
   return (
@@ -43,6 +44,7 @@ function App() {
             <Route path="/reservas" element={<Reservas />} />
             <Route path="/event-creator" element={<EventCreator />} />
             <Route path="/deportes" element={<Deportes />} />
+            <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
           </Route>
         </Route>
 
