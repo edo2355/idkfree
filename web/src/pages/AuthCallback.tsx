@@ -31,7 +31,7 @@ export default function AuthCallback() {
         if (!res.ok) throw new Error(data.error || 'Error validando código');
 
         // Guardamos la sesión y vamos al dashboard
-        login(data.accessToken, data.user);
+        login(data.accessToken, data.user || { id: data.userId, alias: data.alias });
         navigate('/dashboard', { replace: true });
         
       } catch (err: any) {

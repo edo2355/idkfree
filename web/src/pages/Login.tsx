@@ -22,7 +22,7 @@ export default function Login() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error');
-      login(data.accessToken, data.user);
+      login(data.accessToken, data.user || { id: data.userId, alias: data.alias });
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
