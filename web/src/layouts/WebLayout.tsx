@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Search, Bell, Sun, Moon, Menu, X, LayoutDashboard, ShoppingBag, Ticket, Code, Home, Zap, MessageSquare, Settings, User, CreditCard } from 'lucide-react';
+import { LogOut, Search, Bell, Sun, Moon, Menu, X, LayoutDashboard, ShoppingBag, Ticket, Code, Home, Zap, MessageSquare, Settings, User, CreditCard, Handshake } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useThemeStore } from '../stores/themeStore';
 import { useUIStore } from '../stores/uiStore';
@@ -28,6 +28,7 @@ export default function WebLayout() {
     { path: '/developer', icon: Code, label: 'DEVELOPER API' },
     { path: '/integrations', icon: Settings, label: 'SESIONES' },
     { path: '/kyc', icon: User, label: 'KYC / TRUST' },
+    { path: '/organizer/sponsors', icon: Handshake, label: 'SPONSORS' },
   ];
 
   return (

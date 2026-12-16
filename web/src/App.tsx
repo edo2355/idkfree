@@ -20,6 +20,12 @@ import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
+import KycPage from './pages/KycPage';
+import Integrations from './pages/Integrations';
+import DeveloperHub from './pages/DeveloperHub';
+import Messages from './pages/Messages';
+import EventBuzz from './pages/EventBuzz';
+import Feed from './pages/Feed';
 
 function App() {
   return (
@@ -44,6 +50,13 @@ function App() {
             <Route path="/reservas" element={<Reservas />} />
             <Route path="/event-creator" element={<EventCreator />} />
             <Route path="/deportes" element={<Deportes />} />
+
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/buzz" element={<EventBuzz />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/developer" element={<DeveloperHub />} />
+            <Route path="/integrations" element={<Integrations />} />
+            <Route path="/kyc" element={<KycPage />} />
             <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
           </Route>
         </Route>
