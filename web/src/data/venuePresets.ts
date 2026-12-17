@@ -313,3 +313,50 @@ export function getSuggestedZones(eventKind?: string, locationType?: string): Om
     { level: 1, name: 'Palcos VIP',          color: TICKET_COLORS[3], seating_type: 'table_whole', accepts: 'tableWhole', capacity: 30 },
   ];
 }
+
+// ============================================================
+// Step 5: Curvas (patrones de organización interna)
+// ============================================================
+export interface CurvePatternOption {
+  value: CurveConfig['pattern'];
+  label: string;
+  description: string;
+  icon: string;
+  curved: boolean;
+}
+
+export const CURVE_PATTERNS: CurvePatternOption[] = [
+  { value: 'straight',        label: 'Filas rectas',          description: 'Bloques rectangulares paralelos',         icon: '⬛', curved: false },
+  { value: 'arcs',            label: 'Arcos concéntricos',    description: 'Filas curvas paralelas al frente',        icon: '◜', curved: true },
+  { value: 'radial_sectors',  label: 'Sectores radiales',     description: 'Cuñas trapezoidales hacia el centro',     icon: '◰', curved: true },
+  { value: 'fan',             label: 'Abanico',               description: 'Semicírculo abierto',                     icon: '◠', curved: true },
+  { value: 'fan_with_center', label: 'Abanico + central',     description: 'Bloque recto al centro + costados curvos', icon: '⬭', curved: true },
+  { value: 'bowl_360',        label: 'Anillo 360°',           description: 'Anillos concéntricos completos',          icon: '◯', curved: true },
+];
+
+export function suggestCurvePattern(containerShape?: string): CurveConfig['pattern'] {
+  if (containerShape === 'circular_bowl') return 'arcs';
+  if (containerShape === 'horseshoe')     return 'fan';
+  if (containerShape === 'octagonal')     return 'radial_sectors';
+  return 'straight';
+}
+
+export const CURVE_DEFAULTS = { radius_m: 20, sectors: 6, angle_deg: 180, sector_gap_deg: 3 };
+
+// ============================================================
+// Step 6: Filas (filas, butacas, numeración)
+// ============================================================
+export const ROW_DEFAULTS = {
+  row_count: 10,
+  seats_per_row: 20,
+  aisle_after: [] as number[],
+  start_label: 'A',
+  direction: 'ltr' as 'ltr' | 'rtl',
+  spacing: { x: 55, y: 80 },
+};
+
+export function suggestRowPattern(curvePattern?: CurveConfig['pattern']): RowConfig['pattern'] {
+  if (curvePattern === 'arcs' || curvePattern === 'fan' || curvePattern === 'fan_with_center' || curvePattern === 'bowl_360') return 'grid';
+  if (curvePattern === 'radial_sectors') return 'angled';
+  return 'straight_h';
+}

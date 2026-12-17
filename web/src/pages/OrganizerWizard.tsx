@@ -7,6 +7,8 @@ import {
 } from '../data/venuePresets';
 import Step3_StageOrField from '../components/wizard/Step3_StageOrField';
 import Step4_Zones from '../components/wizard/Step4_Zones';
+import Step6_Rows from '../components/wizard/Step6_Rows';
+import Step5_Curves from '../components/wizard/Step5_Curves';
 
 const STEP_LABELS = [
   'Inicio', 'Locación', 'Contenedor', 'Escenario/Cancha', 'Zonas',
@@ -169,10 +171,28 @@ export default function OrganizerWizard() {
             onBack={goBack}
           />
         )}
-        {step >= 5 && (
+        {step === 5 && (
+          <Step5_Curves
+            containerShape={data.container_shape}
+            zones={data.zones || []}
+            initialCurves={data.curves}
+            onComplete={(payload) => save(payload, 6)}
+            onBack={goBack}
+          />
+        )}
+        {step === 6 && (
+          <Step6_Rows
+            zones={data.zones || []}
+            curves={data.curves || []}
+            initialRows={data.rows}
+            onComplete={(payload) => save(payload, 7)}
+            onBack={goBack}
+          />
+        )}
+        {step >= 7 && (
           <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-8 text-center">
             <p className="text-gray-400 mb-4">
-              Pasos 5-10 (Curvas, Filas, Salidas, Removibles, Revisión, Editor) en construcción.
+              Pasos 7-10 (Salidas, Removibles, Revisión, Editor) en construcción.
             </p>
             <div className="flex gap-2 justify-center">
               <button onClick={goBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
