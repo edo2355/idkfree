@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAuthStore } from '../stores/authStore';
 import XIcon from '../assets/icons/x.svg';
 import ChevronRightIcon from '../assets/icons/chevron-right.svg';
 import ChevronLeftIcon from '../assets/icons/chevron-left.svg';
@@ -30,6 +31,9 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
   const [continents, setContinents] = useState<any[]>([]);
   const [countries, setCountries] = useState<string[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const token = useAuthStore((s) => s.token);
   const API_URL = 'https://idkfree.onrender.com/api';
 
   useEffect(() => {
@@ -72,7 +76,42 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
   if (!isOpen) return null;
   const handleNext = () => setStep(s => Math.min(s + 1, 4));
   const handlePrev = () => setStep(s => Math.max(s - 1, 1));
-  const handleSubmit = () => { alert('¡Evento creado exitosamente!'); onClose(); };
+  const handleSubmit = async () => {
+    if (!title || !venueId || !date) {
+      setSubmitError('Título, fecha y recinto son requeridos');
+      return;
+    }
+    if (!token) {
+      setSubmitError('Sesión expirada. Inicia sesión de nuevo.');
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const eventDateTime = time ? `${date}T${time}:00` : date;
+      const res = await fetch(`${API_URL}/ticketing/events`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          venueId,
+          name: title,
+          date: eventDateTime,
+          category: ticketType || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error creando evento');
+      alert('¡Evento creado exitosamente!');
+      onClose();
+    } catch (e: any) {
+      setSubmitError(e?.message || 'Error de red');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -87,7 +126,12 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
           </button>
         </div>
 
-        <div className="flex px-5 pt-4 gap-2">
+                {submitError && (
+          <div className="mx-5 mt-3 p-2 bg-red-900/30 border border-red-700 text-red-300 text-sm rounded">
+            {submitError}
+          </div>
+        )}
+<div className="flex px-5 pt-4 gap-2">
           {[1, 2, 3, 4].map(i => (<div key={i} className={`h-1 flex-1 rounded-full ${step >= i ? 'bg-white' : 'bg-[#222]'}`} />))}
         </div>
 
@@ -196,8 +240,8 @@ export default function CreateEventModal({ isOpen, onClose }: Props) {
               Siguiente
             </button>
           ) : (
-            <button onClick={handleSubmit} className="px-6 py-2 bg-green-500 text-black rounded-lg font-bold text-sm">
-              {ticketType === 'seated' ? 'Crear Borrador' : 'Publicar'}
+            <button onClick={handleSubmit} disabled={submitting} className="px-6 py-2 bg-green-500 text-black rounded-lg font-bold text-sm disabled:opacity-50">
+              {submitting ? 'Creando...' : (ticketType === 'seated' ? 'Crear Borrador' : 'Publicar')}
             </button>
           )}
         </div>
