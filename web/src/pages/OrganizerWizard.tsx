@@ -6,6 +6,7 @@ import {
   DEFAULT_DIMENSIONS, API_BASE, fetchTaxonomy, createLayoutDraft, updateLayoutDraft, getLayout,
 } from '../data/venuePresets';
 import Step3_StageOrField from '../components/wizard/Step3_StageOrField';
+import Step4_Zones from '../components/wizard/Step4_Zones';
 
 const STEP_LABELS = [
   'Inicio', 'Locación', 'Contenedor', 'Escenario/Cancha', 'Zonas',
@@ -159,10 +160,19 @@ export default function OrganizerWizard() {
             onBack={goBack}
           />
         )}
-        {step >= 4 && (
+        {step === 4 && (
+          <Step4_Zones
+            eventKind={data.event_kind}
+            locationType={data.location_type}
+            initialZones={data.zones}
+            onComplete={(payload) => save(payload, 5)}
+            onBack={goBack}
+          />
+        )}
+        {step >= 5 && (
           <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-8 text-center">
             <p className="text-gray-400 mb-4">
-              Pasos 4-10 (Zonas, Curvas, Filas, Salidas, Removibles, Revisión, Editor) en construcción.
+              Pasos 5-10 (Curvas, Filas, Salidas, Removibles, Revisión, Editor) en construcción.
             </p>
             <div className="flex gap-2 justify-center">
               <button onClick={goBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>

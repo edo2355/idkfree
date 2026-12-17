@@ -269,3 +269,47 @@ export function suggestEventKind(locationType?: string): 'cultural' | 'sports' {
   if (['stadium', 'arena', 'coliseum'].includes(locationType)) return 'sports';
   return 'cultural';
 }
+
+// ============================================================
+// Step 4: Zonas, niveles y tipos de entrada
+// ============================================================
+export interface ZoneSeatingOption {
+  value: 'fixed' | 'removable' | 'standing' | 'table_whole' | 'table_per_place';
+  label: string;
+  description: string;
+  accepts: 'seats' | 'tableWhole' | 'tablePerPlace' | 'zone';
+  icon: string;
+}
+
+export const ZONE_SEATING_TYPES: ZoneSeatingOption[] = [
+  { value: 'fixed',           label: 'Butacas fijas',        description: 'Asientos numerados fijos',            accepts: 'seats',          icon: '💺' },
+  { value: 'removable',       label: 'Butacas removibles',   description: 'Sillas que se pueden retirar',        accepts: 'seats',          icon: '🪑' },
+  { value: 'standing',        label: 'Pista / De pie',       description: 'Admisión general sin asiento fijo',   accepts: 'zone',           icon: '🧍' },
+  { value: 'table_whole',     label: 'Mesas / Palcos',       description: 'La mesa o palco entero es 1 unidad',  accepts: 'tableWhole',     icon: '🍽️' },
+  { value: 'table_per_place', label: 'Sillas en mesa',       description: 'Cada silla alrededor de la mesa',     accepts: 'tablePerPlace',  icon: '🪑' },
+];
+
+export function getSuggestedZones(eventKind?: string, locationType?: string): Omit<ZoneConfig, 'id'>[] {
+  if (eventKind === 'sports' || ['stadium', 'arena', 'coliseum'].includes(locationType || '')) {
+    return [
+      { level: 1, name: 'Tribuna Principal', color: TICKET_COLORS[0], seating_type: 'fixed',     accepts: 'seats', capacity: 200 },
+      { level: 1, name: 'Tribuna Lateral',   color: TICKET_COLORS[2], seating_type: 'fixed',     accepts: 'seats', capacity: 150 },
+      { level: 2, name: 'Upper Bowl',        color: TICKET_COLORS[5], seating_type: 'fixed',     accepts: 'seats', capacity: 120 },
+      { level: 1, name: 'Pista / Fan Zone',  color: TICKET_COLORS[6], seating_type: 'standing',  accepts: 'zone',  capacity: 300 },
+    ];
+  }
+  if (eventKind === 'other' || ['club', 'house', 'street'].includes(locationType || '')) {
+    return [
+      { level: 1, name: 'Pista General',     color: TICKET_COLORS[0], seating_type: 'standing',  accepts: 'zone',  capacity: 200 },
+      { level: 1, name: 'VIP Mesa',          color: TICKET_COLORS[3], seating_type: 'table_whole', accepts: 'tableWhole', capacity: 40 },
+      { level: 2, name: 'Balcón',            color: TICKET_COLORS[1], seating_type: 'fixed',     accepts: 'seats', capacity: 80 },
+    ];
+  }
+  // Cultural / theater / cinema default
+  return [
+    { level: 1, name: 'Platea VIP',          color: TICKET_COLORS[1], seating_type: 'fixed',     accepts: 'seats', capacity: 80 },
+    { level: 1, name: 'Platea General',      color: TICKET_COLORS[0], seating_type: 'fixed',     accepts: 'seats', capacity: 200 },
+    { level: 2, name: 'Balcón / Upper',      color: TICKET_COLORS[5], seating_type: 'fixed',     accepts: 'seats', capacity: 120 },
+    { level: 1, name: 'Palcos VIP',          color: TICKET_COLORS[3], seating_type: 'table_whole', accepts: 'tableWhole', capacity: 30 },
+  ];
+}
