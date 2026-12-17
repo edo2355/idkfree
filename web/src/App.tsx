@@ -20,6 +20,7 @@ import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
+import OrganizerWizard from './pages/OrganizerWizard';
 import KycPage from './pages/KycPage';
 import Integrations from './pages/Integrations';
 import DeveloperHub from './pages/DeveloperHub';
@@ -58,6 +59,9 @@ function App() {
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/kyc" element={<KycPage />} />
             <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
+            <Route path="/organizer/wizard/:eventId/:layoutId" element={<OrganizerWizard />} />
+            <Route path="/organizer/wizard/:eventId" element={<OrganizerWizard />} />
+            <Route path="/organizer/wizard" element={<OrganizerWizard />} />
           </Route>
         </Route>
 

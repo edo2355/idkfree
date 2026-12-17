@@ -1,0 +1,291 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../stores/authStore';
+import {
+  WizardData, FALLBACK_LOCATION_TYPES, FALLBACK_CONTAINER_SHAPES, FALLBACK_STAGE_STYLES, FALLBACK_SPORT_FIELDS,
+  DEFAULT_DIMENSIONS, API_BASE, fetchTaxonomy, createLayoutDraft, updateLayoutDraft, getLayout,
+} from '../data/venuePresets';
+
+const STEP_LABELS = [
+  'Inicio', 'Locación', 'Contenedor', 'Escenario/Cancha', 'Zonas',
+  'Curvas', 'Filas', 'Salidas', 'Removibles', 'Revisión', 'Editor',
+];
+
+export default function OrganizerWizard() {
+  const { eventId, layoutId: paramLayoutId } = useParams<{ eventId?: string; layoutId?: string }>();
+  const navigate = useNavigate();
+  const token = useAuthStore((s) => s.token);
+  const user = useAuthStore((s) => s.user);
+
+  const [layoutId, setLayoutId] = useState<string | null>(paramLayoutId || null);
+  const [step, setStep] = useState(0);
+  const [data, setData] = useState<WizardData>({ version: 1 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  // === Load or create draft ===
+  useEffect(() => {
+    if (!token) { navigate('/login'); return; }
+    (async () => {
+      setLoading(true);
+      try {
+        if (layoutId) {
+          const existing = await getLayout(token, layoutId);
+          if (existing) {
+            setStep(existing.wizard_step || 0);
+            if (existing.data) setData(existing.data);
+            setLoading(false);
+            return;
+          }
+        }
+        // create new draft
+        const created = await createLayoutDraft(token, { event_id: eventId });
+        if (!created) {
+          setError('No se pudo crear el layout. Intenta de nuevo.');
+          setLoading(false);
+          return;
+        }
+        setLayoutId(created.id);
+        navigate(`/organizer/wizard/${eventId || 'none'}/${created.id}`, { replace: true });
+      } catch (e: any) {
+        setError(e?.message || 'Error cargando');
+      } finally {
+        setLoading(false);
+      }
+    })();
+    // eslint-disable-next-line
+  }, [token]);
+
+  // === Save helper (PUT each step) ===
+  const save = async (patch: Partial<WizardData>, nextStep: number) => {
+    if (!token || !layoutId) return;
+    setSaving(true);
+    const merged = { ...data, ...patch };
+    setData(merged);
+    setStep(nextStep);
+    await updateLayoutDraft(token, layoutId, {
+      wizard_step: nextStep,
+      data_json: merged,
+      location_type: merged.location_type,
+      container_shape: merged.container_shape,
+      event_kind: merged.event_kind,
+      event_subtype: merged.event_subtype,
+    });
+    setSaving(false);
+  };
+
+  const goBack = () => { if (step > 0) setStep(step - 1); };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Preparando tu editor de recinto...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center p-6">
+        <div className="max-w-md bg-red-900/30 border border-red-700 rounded-xl p-6">
+          <p className="text-red-300 mb-4">{error}</p>
+          <button onClick={() => navigate('/dashboard')} className="bg-white text-black px-4 py-2 rounded-lg font-medium">
+            Volver al dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white">
+      {/* Header */}
+      <div className="border-b border-[#1a1a1a] p-4 md:p-6">
+        <div className="max-w-5xl mx-auto flex justify-between items-center">
+          <div>
+            <h1 className="text-lg md:text-xl font-bold">El Bonche · Organiza tu recinto</h1>
+            <p className="text-sm text-gray-500">Evento {eventId || '(sin evento)'} · Layout {layoutId?.slice(0, 8) || '—'}</p>
+          </div>
+          {saving && <span className="text-xs text-blue-400">Guardando...</span>}
+        </div>
+
+        {/* Progress bar */}
+        <div className="max-w-5xl mx-auto mt-4">
+          <div className="flex gap-1 mb-2">
+            {STEP_LABELS.map((_, i) => (
+              <div key={i} className={`flex-1 h-1 rounded ${i <= step ? 'bg-blue-500' : 'bg-[#222]'}`} />
+            ))}
+          </div>
+          <div className="flex justify-between text-xs text-gray-500">
+            <span>Paso {step + 1} de {STEP_LABELS.length}</span>
+            <span>{STEP_LABELS[step]}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-5xl mx-auto p-4 md:p-6">
+        {step === 0 && <Step0_Tutorial onYes={() => save({}, 1)} onSkip={() => save({}, 9)} />}
+        {step === 1 && (
+          <Step1_Location
+            value={data.location_type}
+            onPick={(loc) => save({ location_type: loc }, 2)}
+            onBack={goBack}
+          />
+        )}
+        {step === 2 && (
+          <Step2_Container
+            locationType={data.location_type}
+            value={data.container_shape}
+            onPick={(shape) => {
+              const dims = DEFAULT_DIMENSIONS[data.location_type || 'other'] || DEFAULT_DIMENSIONS.other;
+              save({ container_shape: shape, container_dimensions: dims }, 3);
+            }}
+            onBack={goBack}
+          />
+        )}
+        {step >= 3 && (
+          <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-8 text-center">
+            <p className="text-gray-400 mb-4">
+              Pasos 3-10 (Escenario, Zonas, Curvas, Filas, Salidas, Removibles, Revisión, Editor) en construcción.
+            </p>
+            <div className="flex gap-2 justify-center">
+              <button onClick={goBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
+              <button onClick={() => navigate('/dashboard')} className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">
+                Guardar y salir
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Step 0 — Tutorial
+// ============================================================
+function Step0_Tutorial({ onYes, onSkip }: { onYes: () => void; onSkip: () => void }) {
+  return (
+    <div className="bg-[#0a0a0a] border border-[#222] rounded-2xl p-8 max-w-2xl mx-auto">
+      <div className="text-center mb-6">
+        <div className="text-5xl mb-4">🎉</div>
+        <h2 className="text-2xl font-bold mb-2">¡Tu evento está listo!</h2>
+        <p className="text-gray-400">
+          ¿Te ayudamos a organizar tu <span className="text-white font-semibold">evento</span> o <span className="text-white font-semibold">bonche</span>?
+        </p>
+      </div>
+      <p className="text-sm text-gray-500 text-center mb-8">
+        Te haremos 9 preguntas rápidas para armar el mapa de asientos perfecto.
+        Puedes salir en cualquier momento y retomar después.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button
+          onClick={onYes}
+          className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 py-3 px-6 rounded-lg font-bold text-white transition-all"
+        >
+          Sí, guíame paso a paso
+        </button>
+        <button
+          onClick={onSkip}
+          className="flex-1 bg-[#222] hover:bg-[#333] py-3 px-6 rounded-lg text-gray-300"
+        >
+          No, ir directo al editor
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// Step 1 — Location type
+// ============================================================
+function Step1_Location({ value, onPick, onBack }: {
+  value?: string;
+  onPick: (slug: string) => void;
+  onBack: () => void;
+}) {
+  const [options, setOptions] = useState<Array<{ slug: string; label: string; icon?: string }>>(FALLBACK_LOCATION_TYPES);
+
+  useEffect(() => {
+    (async () => {
+      const items = await fetchTaxonomy('location_type');
+      if (items.length > 0) {
+        const mapped = items.map((it) => {
+          const fb = FALLBACK_LOCATION_TYPES.find((f) => f.slug === it.slug);
+          return { slug: it.slug, label: it.label, icon: fb?.icon || '📍' };
+        });
+        setOptions(mapped);
+      }
+    })();
+  }, []);
+
+  return (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold mb-2">¿Dónde harás tu evento o bonche?</h2>
+        <p className="text-gray-400 text-sm">Elige el tipo de lugar. Puedes cambiarlo después.</p>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+        {options.map((opt) => (
+          <button
+            key={opt.slug}
+            onClick={() => onPick(opt.slug)}
+            className={`bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
+              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'
+            }`}
+          >
+            <div className="text-3xl mb-2">{opt.icon}</div>
+            <div className="font-semibold text-white">{opt.label}</div>
+          </button>
+        ))}
+      </div>
+      <button onClick={onBack} className="text-gray-400 hover:text-white text-sm">
+        ← Atrás
+      </button>
+    </div>
+  );
+}
+
+// ============================================================
+// Step 2 — Container shape
+// ============================================================
+function Step2_Container({ locationType, value, onPick, onBack }: {
+  locationType?: string;
+  value?: string;
+  onPick: (slug: string) => void;
+  onBack: () => void;
+}) {
+  return (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold mb-2">¿Qué forma tiene el recinto?</h2>
+        <p className="text-gray-400 text-sm">
+          La forma exterior del lugar ({locationType || 'recinto'}). No la organización interna de los asientos.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+        {FALLBACK_CONTAINER_SHAPES.map((opt) => (
+          <button
+            key={opt.slug}
+            onClick={() => onPick(opt.slug)}
+            className={`bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
+              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'
+            }`}
+          >
+            <div className="text-3xl mb-2">{opt.icon}</div>
+            <div className="font-semibold text-white mb-1">{opt.label}</div>
+            <div className="text-xs text-gray-500">{opt.description}</div>
+          </button>
+        ))}
+      </div>
+      <button onClick={onBack} className="text-gray-400 hover:text-white text-sm">
+        ← Atrás
+      </button>
+    </div>
+  );
+}
