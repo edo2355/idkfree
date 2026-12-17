@@ -69,7 +69,7 @@ export async function ticketingRoutes(app: FastifyInstance) {
 
   app.get('/ticketing/events', { preHandler: [requireAuth] }, async (req, reply) => {
     const organizerId = (req as any).userId;
-    try { return reply.send(await getEvents(organizerId)); } catch (error) { return reply.code(500).send({ error: 'Error obteniendo eventos' }); }
+    try { return reply.send(await getEvents(organizerId)); } catch (error: any) { app.log.error(error); return reply.code(500).send({ error: 'Error obteniendo eventos', detail: error?.message }); }
   });
 
   app.put('/ticketing/events/:id', { preHandler: [requireAuth] }, async (req, reply) => {

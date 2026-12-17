@@ -16,7 +16,7 @@ export async function getEvents(organizerId: string) {
   const res = await query(`
     SELECT 
       e.id, e.name, e.event_date, e.promo_image_url, e.venue_id, e.text_theme, e.category, e.payment_methods,
-      v.name as venue_name, v.address as venue_address, v.capacity as venue_capacity, v.shape as venue_shape,
+      v.name as venue_name, COALESCE(v.city, v.country, '') as venue_address, (COALESCE(v.seated_capacity, 0) + COALESCE(v.standing_capacity, 0)) as venue_capacity, v.shape as venue_shape,
       u.alias as organizer_alias
     FROM events e
     LEFT JOIN venues v ON e.venue_id = v.id
