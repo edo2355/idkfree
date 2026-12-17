@@ -226,3 +226,46 @@ export async function getLayout(token: string | null, id: string): Promise<any |
     return null;
   }
 }
+
+// ============================================================
+// Step 3: Escenario / Cancha
+// ============================================================
+export interface FieldDimensions {
+  width_m: number;
+  length_m: number;
+  description: string;
+}
+
+export const FIELD_DIMENSIONS: Record<string, FieldDimensions> = {
+  soccer:      { width_m: 68, length_m: 105, description: 'FIFA estándar' },
+  basketball:  { width_m: 15, length_m: 28,  description: 'FIBA estándar' },
+  baseball:    { width_m: 27, length_m: 27,  description: 'Infield' },
+  rugby:       { width_m: 70, length_m: 100, description: 'IRB estándar' },
+  tennis:      { width_m: 11, length_m: 24,  description: 'Individual/dobles' },
+  boxing:      { width_m: 6,  length_m: 6,   description: 'Ring 6x6m' },
+  mma:         { width_m: 10, length_m: 10,  description: 'Octágono 10m' },
+  volleyball:  { width_m: 9,  length_m: 18,  description: 'FIVB estándar' },
+  other_sport: { width_m: 50, length_m: 80,  description: 'Ajusta manualmente' },
+};
+
+export const STAGE_POSITIONS = [
+  { slug: 'front',  label: 'Frontal',      description: 'Al frente',        icon: '➡️' },
+  { slug: 'thrust', label: 'Península',    description: 'Avanza al público', icon: '⬆️' },
+  { slug: 'center', label: 'Centro 360°',  description: 'Público alrededor', icon: '⭕' },
+  { slug: 'back',   label: 'Al fondo',     description: 'Poco común',       icon: '⬅️' },
+];
+
+export const STAGE_ORIENTATIONS = [
+  { slug: 'north', label: 'Norte', arrow: '↑' },
+  { slug: 'south', label: 'Sur',   arrow: '↓' },
+  { slug: 'east',  label: 'Este',  arrow: '→' },
+  { slug: 'west',  label: 'Oeste', arrow: '←' },
+];
+
+export const STAGE_DIMENSIONS_DEFAULT = { width_m: 15, depth_m: 10, height_m: 8 };
+
+export function suggestEventKind(locationType?: string): 'cultural' | 'sports' {
+  if (!locationType) return 'cultural';
+  if (['stadium', 'arena', 'coliseum'].includes(locationType)) return 'sports';
+  return 'cultural';
+}
