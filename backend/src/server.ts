@@ -7,6 +7,8 @@ import { proxyAuthRoutes } from './routes/proxyAuth.js';
 import { otpAuthRoutes } from './routes/otpAuth.js';
 import { passkeyAuthRoutes } from './routes/passkeyAuth.js';
 import { sponsorsRoutes } from './routes/sponsorsRoutes.js';
+import { venueLayoutsRoutes } from './routes/venueLayoutsRoutes.js';
+import { venueTaxonomyRoutes } from './routes/venueTaxonomyRoutes.js';
 import helmet from '@fastify/helmet';
 import { businessRoutes } from './routes/businessRoutes.js';
 import { qvapayRoutes } from './routes/qvapayRoutes.js';
@@ -151,6 +153,8 @@ await app.register(paymentRoutes, { prefix: '/api' });
   app.register(otpAuthRoutes, { prefix: '/api' });
   app.register(passkeyAuthRoutes, { prefix: '/api' });
   app.register(sponsorsRoutes, { prefix: '/api' });
+  app.register(venueLayoutsRoutes, { prefix: '/api' });
+  app.register(venueTaxonomyRoutes, { prefix: '/api' });
 await app.register(ticketingRoutes, { prefix: '/api' });
 
 // Capturar tiempo de arranque para calcular uptime
