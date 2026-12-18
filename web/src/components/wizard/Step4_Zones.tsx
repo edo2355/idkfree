@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ZoneConfig, ZONE_SEATING_TYPES, TICKET_COLORS, getSuggestedZones,
 } from '../../data/venuePresets';
@@ -9,13 +9,14 @@ interface Props {
   initialZones?: ZoneConfig[];
   onComplete: (payload: { zones: ZoneConfig[] }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
 function genId(): string {
   try { return crypto.randomUUID(); } catch { return 'z_' + Math.random().toString(36).slice(2, 10); }
 }
 
-export default function Step4_Zones({ eventKind, locationType, initialZones, onComplete, onBack }: Props) {
+export default function Step4_Zones({ eventKind, locationType, initialZones, onComplete, onBack, onLiveUpdate }: Props) {
   const [zones, setZones] = useState<ZoneConfig[]>(initialZones && initialZones.length > 0 ? initialZones : []);
 
   // Form state
@@ -25,6 +26,11 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
   const [color, setColor] = useState<string>(TICKET_COLORS[0]);
   const [capacity, setCapacity] = useState<string>('');
   const [error, setError] = useState('');
+
+
+  useEffect(() => {
+    onLiveUpdate?.({ zones });
+  }, [zones]);
 
   const usedColors = new Set(zones.map((z) => z.color));
   const nextFreeColor = TICKET_COLORS.find((c) => !usedColors.has(c)) || TICKET_COLORS[zones.length % TICKET_COLORS.length];

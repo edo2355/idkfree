@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ZoneConfig, CurveConfig, CURVE_PATTERNS, CURVE_DEFAULTS,
   suggestCurvePattern,
@@ -10,9 +10,10 @@ interface Props {
   initialCurves?: CurveConfig[];
   onComplete: (payload: { curves: CurveConfig[] }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
-export default function Step5_Curves({ containerShape, zones, initialCurves, onComplete, onBack }: Props) {
+export default function Step5_Curves({ containerShape, zones, initialCurves, onComplete, onBack, onLiveUpdate }: Props) {
   const [curvesMap, setCurvesMap] = useState<Record<string, CurveConfig>>(() => {
     const map: Record<string, CurveConfig> = {};
     const sug = suggestCurvePattern(containerShape);
@@ -29,6 +30,12 @@ export default function Step5_Curves({ containerShape, zones, initialCurves, onC
     }
     return map;
   });
+
+
+  useEffect(() => {
+    const arr = zones.map((z) => curvesMap[z.id]).filter(Boolean);
+    onLiveUpdate?.({ curves: arr });
+  }, [curvesMap]);
 
   const update = (zoneId: string, patch: Partial<CurveConfig>) => {
     setCurvesMap((prev) => ({ ...prev, [zoneId]: { ...prev[zoneId], ...patch } }));

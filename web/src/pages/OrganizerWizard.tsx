@@ -13,6 +13,7 @@ const Step10_Designer = lazy(() => import('../components/wizard/Step10_Designer'
 import Step9_Review from '../components/wizard/Step9_Review';
 import Step7_Exits from '../components/wizard/Step7_Exits';
 import Step5_Curves from '../components/wizard/Step5_Curves';
+import WizardPreview from '../components/wizard/WizardPreview';
 
 const STEP_LABELS = [
   'Inicio', 'Locación', 'Contenedor', 'Escenario/Cancha', 'Zonas',
@@ -87,7 +88,11 @@ export default function OrganizerWizard() {
     setSaving(false);
   };
 
-  const goBack = () => { if (step > 0) setStep(step - 1); };
+    const updateLive = (patch: Partial<WizardData>) => {
+    setData((prev) => ({ ...prev, ...patch }));
+  };
+
+const goBack = () => { if (step > 0) setStep(step - 1); };
 
   if (loading) {
     return (
@@ -141,6 +146,15 @@ export default function OrganizerWizard() {
 
       {/* Content */}
       <div className="max-w-5xl mx-auto p-4 md:p-6">
+        {step > 0 && step < 10 && (
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-1 px-1">
+              <span className="text-[10px] uppercase tracking-widest text-gray-500">Vista previa en vivo</span>
+              <span className="text-[10px] text-blue-400">{STEP_LABELS[step]}</span>
+            </div>
+            <WizardPreview data={data} step={step} />
+          </div>
+        )}
         {step === 0 && <Step0_Tutorial onYes={() => save({}, 1)} onSkip={() => save({}, 9)} />}
         {step === 1 && (
           <Step1_Location
@@ -167,6 +181,7 @@ export default function OrganizerWizard() {
             initialSubtype={data.event_subtype}
             initialStage={data.stage_config}
             onComplete={(payload) => save(payload, 4)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}
@@ -176,6 +191,7 @@ export default function OrganizerWizard() {
             locationType={data.location_type}
             initialZones={data.zones}
             onComplete={(payload) => save(payload, 5)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}
@@ -185,6 +201,7 @@ export default function OrganizerWizard() {
             zones={data.zones || []}
             initialCurves={data.curves}
             onComplete={(payload) => save(payload, 6)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}
@@ -194,6 +211,7 @@ export default function OrganizerWizard() {
             curves={data.curves || []}
             initialRows={data.rows}
             onComplete={(payload) => save(payload, 7)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}
@@ -202,6 +220,7 @@ export default function OrganizerWizard() {
             containerShape={data.container_shape}
             initialExits={data.exits}
             onComplete={(payload) => save(payload, 8)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}
@@ -210,6 +229,7 @@ export default function OrganizerWizard() {
             eventKind={data.event_kind}
             initialStageSeats={data.stage_seats}
             onComplete={(payload) => save(payload, 9)}
+            onLiveUpdate={updateLive}
             onBack={goBack}
           />
         )}

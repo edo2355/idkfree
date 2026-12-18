@@ -52,32 +52,50 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     }
   };
 
+  const totalElements = layout?.elements?.length || 0;
+  const widthM = layout?.meta?.width ? Math.round(layout.meta.width / 100) : 0;
+  const heightM = layout?.meta?.height ? Math.round(layout.meta.height / 100) : 0;
+
   return (
-    <div>
-      <div className="mb-4">
-        <h2 className="text-2xl font-bold mb-1">Editor visual</h2>
-        <p className="text-gray-400 text-sm">
-          Arrastra, ajusta y edita el mapa. Los cambios se guardan al pulsar "Guardar".
-        </p>
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold mb-1">Editor visual del recinto</h2>
+          <p className="text-gray-400 text-sm">
+            Arrastra, ajusta y edita el mapa generado. Puedes volver atrás para cambiar parámetros.
+          </p>
+        </div>
+        <div className="flex gap-2 text-xs">
+          <span className="px-2.5 py-1 rounded-lg bg-[#0a0a0a] border border-[#222] text-gray-300">
+            {widthM}m × {heightM}m
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-[#0a0a0a] border border-[#222] text-gray-300">
+            {totalElements} elementos
+          </span>
+        </div>
       </div>
 
-      <div className="bg-black border border-[#222] rounded-xl overflow-hidden mb-4" style={{ height: '75vh' }}>
-        <VenueDesigner
-          layout={layout}
-          placeTypes={placeTypes}
-          onChange={(next: any) => setLayout(next)}
-        />
+      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl overflow-hidden relative" style={{ height: '72vh', minHeight: 420 }}>
+        <div className="w-full h-full venuekit-dark-host">
+          <VenueDesigner
+            layout={layout}
+            placeTypes={placeTypes}
+            onChange={(next: any) => setLayout(next)}
+          />
+        </div>
       </div>
 
-      {msg && <div className="mb-3 text-sm text-green-400">{msg}</div>}
-      {err && <div className="mb-3 text-sm text-red-400">{err}</div>}
+      {msg && <div className="text-sm text-green-400">{msg}</div>}
+      {err && <div className="text-sm text-red-400">{err}</div>}
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
+        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2.5 rounded-lg text-sm font-medium">
+          ← Volver a revisión
+        </button>
         <button
           onClick={save}
           disabled={saving}
-          className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2 rounded-lg font-medium"
+          className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-4 py-2.5 rounded-lg font-medium text-sm"
         >
           {saving ? 'Guardando...' : 'Guardar layout'}
         </button>

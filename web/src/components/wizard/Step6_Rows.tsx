@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ZoneConfig, CurveConfig, RowConfig, ROW_DEFAULTS, suggestRowPattern,
 } from '../../data/venuePresets';
@@ -9,6 +9,7 @@ interface Props {
   initialRows?: RowConfig[];
   onComplete: (payload: { rows: RowConfig[] }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
 function defaultRowFor(zoneId: string, curvePattern?: CurveConfig['pattern']): RowConfig {
@@ -24,7 +25,7 @@ function defaultRowFor(zoneId: string, curvePattern?: CurveConfig['pattern']): R
   };
 }
 
-export default function Step6_Rows({ zones, curves, initialRows, onComplete, onBack }: Props) {
+export default function Step6_Rows({ zones, curves, initialRows, onComplete, onBack, onLiveUpdate }: Props) {
   const [rowsMap, setRowsMap] = useState<Record<string, RowConfig>>(() => {
     const map: Record<string, RowConfig> = {};
     for (const z of zones) {
@@ -34,6 +35,12 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
     }
     return map;
   });
+
+
+  useEffect(() => {
+    const arr = zones.map((z) => rowsMap[z.id]).filter(Boolean);
+    onLiveUpdate?.({ rows: arr });
+  }, [rowsMap]);
 
   const update = (zoneId: string, patch: Partial<RowConfig>) => {
     setRowsMap((prev) => ({ ...prev, [zoneId]: { ...prev[zoneId], ...patch } }));

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StageSeatConfig } from '../../data/venuePresets';
 
 const STAGE_SEAT_TYPES = [
@@ -13,15 +13,21 @@ interface Props {
   initialStageSeats?: StageSeatConfig[];
   onComplete: (payload: { stage_seats: StageSeatConfig[] }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
-export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onComplete, onBack }: Props) {
+export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onComplete, onBack, onLiveUpdate }: Props) {
   const [seats, setSeats] = useState<StageSeatConfig[]>(initialStageSeats || []);
   const [type, setType] = useState<StageSeatConfig['type']>('chairs');
   const [rows, setRows] = useState('3');
   const [seatsPerRow, setSeatsPerRow] = useState('12');
   const [removable, setRemovable] = useState(true);
   const [error, setError] = useState('');
+
+
+  useEffect(() => {
+    onLiveUpdate?.({ stage_seats: seats });
+  }, [seats]);
 
   const add = () => {
     const r = parseInt(rows, 10) || 0;

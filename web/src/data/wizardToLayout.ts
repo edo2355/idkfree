@@ -5,11 +5,11 @@ const UNITS_PER_METER = 100;
 
 function curveForPattern(pattern?: string): number {
   if (!pattern || pattern === 'straight') return 0;
-  if (pattern === 'radial_sectors') return 0.05;
-  if (pattern === 'arcs') return 0.1;
-  if (pattern === 'fan_with_center') return 0.15;
-  if (pattern === 'fan') return 0.2;
-  if (pattern === 'bowl_360') return 0.25;
+  if (pattern === 'radial_sectors') return 0.08;
+  if (pattern === 'arcs') return 0.16;
+  if (pattern === 'fan_with_center') return 0.2;
+  if (pattern === 'fan') return 0.26;
+  if (pattern === 'bowl_360') return 0.32;
   return 0;
 }
 
@@ -163,8 +163,8 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
       const spY = rowConf?.spacing?.y || 80;
       const blockW = seatCols * spX;
       const blockH = seatRows * spY;
-      const fitScale = Math.min(1, (cellW * 0.85) / blockW, (cellH * 0.85) / blockH);
-      const scale = Math.max(0.4, Math.min(2, fitScale));
+      const fitScale = Math.min(2, (cellW * 0.95) / Math.max(blockW, 1), (cellH * 0.95) / Math.max(blockH, 1));
+      const scale = Math.max(0.5, Math.min(2, fitScale));
       const dir = rowConf?.direction || 'ltr';
       const startLabel = rowConf?.start_label || 'A';
 

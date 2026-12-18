@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExitConfig } from '../../data/venuePresets';
 
 const EXIT_TYPES = [
@@ -25,13 +25,19 @@ interface Props {
   initialExits?: ExitConfig[];
   onComplete: (payload: { exits: ExitConfig[] }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
-export default function Step7_Exits({ initialExits, onComplete, onBack }: Props) {
+export default function Step7_Exits({ initialExits, onComplete, onBack, onLiveUpdate }: Props) {
   const [exits, setExits] = useState<ExitConfig[]>(initialExits || []);
   const [type, setType] = useState<ExitConfig['type']>('main');
   const [label, setLabel] = useState('');
   const [pos, setPos] = useState({ x_pct: 50, y_pct: 100 });
+
+
+  useEffect(() => {
+    onLiveUpdate?.({ exits });
+  }, [exits]);
 
   const addExit = () => {
     const meta = EXIT_TYPES.find((e) => e.value === type);

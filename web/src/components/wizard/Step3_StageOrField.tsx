@@ -12,9 +12,10 @@ interface Props {
   initialStage?: StageConfig;
   onComplete: (payload: { event_kind: string; event_subtype: string; stage_config: StageConfig }) => void;
   onBack: () => void;
+  onLiveUpdate?: (patch: any) => void;
 }
 
-export default function Step3_StageOrField({ locationType, initialKind, initialSubtype, initialStage, onComplete, onBack }: Props) {
+export default function Step3_StageOrField({ locationType, initialKind, initialSubtype, initialStage, onComplete, onBack, onLiveUpdate }: Props) {
   const [kind, setKind] = useState<'cultural' | 'sports'>(() => {
     if (initialKind === 'cultural' || initialKind === 'sports') return initialKind;
     return suggestEventKind(locationType);
@@ -69,6 +70,24 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
     };
     onComplete({ event_kind: kind, event_subtype: subtype, stage_config: config });
   };
+
+
+  useEffect(() => {
+    onLiveUpdate?.({
+      event_kind: kind,
+      event_subtype: subtype,
+      stage_config: {
+        position: kind === 'cultural' ? position : undefined,
+        orientation: kind === 'cultural' ? orientation : undefined,
+        style: kind === 'cultural' ? style : undefined,
+        field_type: kind === 'sports' ? subtype : undefined,
+        width_m: widthM,
+        depth_m: depthM,
+        height_m: kind === 'cultural' ? heightM : undefined,
+      },
+    });
+    // eslint-disable-next-line
+  }, [kind, subtype, position, orientation, style, widthM, depthM, heightM]);
 
   return (
     <div>
