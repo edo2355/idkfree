@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import {
@@ -9,7 +9,7 @@ import Step3_StageOrField from '../components/wizard/Step3_StageOrField';
 import Step4_Zones from '../components/wizard/Step4_Zones';
 import Step6_Rows from '../components/wizard/Step6_Rows';
 import Step8_RemovableSeats from '../components/wizard/Step8_RemovableSeats';
-import Step10_Designer from '../components/wizard/Step10_Designer';
+const Step10_Designer = lazy(() => import('../components/wizard/Step10_Designer'));
 import Step9_Review from '../components/wizard/Step9_Review';
 import Step7_Exits from '../components/wizard/Step7_Exits';
 import Step5_Curves from '../components/wizard/Step5_Curves';
@@ -226,13 +226,15 @@ export default function OrganizerWizard() {
           />
         )}
         {step === 10 && layoutId && (
-          <Step10_Designer
-            data={data}
-            layoutId={layoutId}
-            eventName={data.event_subtype || data.event_kind || 'Mi recinto'}
-            initialLayout={generatedLayout}
-            onBack={goBack}
-          />
+          <Suspense fallback={<div className="text-center py-12 text-gray-400">Cargando editor visual...</div>}>
+            <Step10_Designer
+              data={data}
+              layoutId={layoutId}
+              eventName={data.event_subtype || data.event_kind || 'Mi recinto'}
+              initialLayout={generatedLayout}
+              onBack={goBack}
+            />
+          </Suspense>
         )}
       </div>
     </div>
