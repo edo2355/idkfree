@@ -4,6 +4,7 @@ import {
   fetchTaxonomy, FIELD_DIMENSIONS, STAGE_POSITIONS, STAGE_ORIENTATIONS,
   STAGE_DIMENSIONS_DEFAULT, suggestEventKind,
 } from '../../data/venuePresets';
+import { calculateCapacity } from '../../data/wizardCalc';
 
 interface Props {
   locationType?: string;
@@ -47,6 +48,10 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
       const dims = FIELD_DIMENSIONS[subtype] || FIELD_DIMENSIONS.soccer;
       setWidthM(dims.width_m);
       setDepthM(dims.length_m);
+    } else {
+      setWidthM(STAGE_DIMENSIONS_DEFAULT.width_m);
+      setDepthM(STAGE_DIMENSIONS_DEFAULT.depth_m);
+      setHeightM(STAGE_DIMENSIONS_DEFAULT.height_m);
     }
     // eslint-disable-next-line
   }, [kind]);

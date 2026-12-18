@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ZoneConfig, CurveConfig, RowConfig, ROW_DEFAULTS, suggestRowPattern,
 } from '../../data/venuePresets';
+import { autoFitRows, calculateCapacity } from '../../data/wizardCalc';
 
 interface Props {
   zones: ZoneConfig[];
@@ -10,6 +11,7 @@ interface Props {
   onComplete: (payload: { rows: RowConfig[] }) => void;
   onBack: () => void;
   onLiveUpdate?: (patch: any) => void;
+  fullData?: any;
 }
 
 function defaultRowFor(zoneId: string, curvePattern?: CurveConfig['pattern']): RowConfig {
@@ -25,7 +27,7 @@ function defaultRowFor(zoneId: string, curvePattern?: CurveConfig['pattern']): R
   };
 }
 
-export default function Step6_Rows({ zones, curves, initialRows, onComplete, onBack, onLiveUpdate }: Props) {
+export default function Step6_Rows({ zones, curves, initialRows, onComplete, onBack, onLiveUpdate, fullData }: Props) {
   const [rowsMap, setRowsMap] = useState<Record<string, RowConfig>>(() => {
     const map: Record<string, RowConfig> = {};
     for (const z of zones) {
@@ -51,6 +53,22 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
     0
   );
 
+  const handleAutoFit = () => {
+    if (!fullData) return;
+    const suggestion = autoFitRows(fullData);
+    setRowsMap((prev) => {
+      const out: Record<string, RowConfig> = { ...prev };
+      for (const s of suggestion) {
+        if (out[s.zone_id]) {
+          out[s.zone_id] = { ...out[s.zone_id], row_count: s.row_count, seats_per_row: s.seats_per_row };
+        }
+      }
+      return out;
+    });
+  };
+
+  const capacityReport = fullData ? calculateCapacity(fullData) : null;
+
   const handleContinue = () => {
     const arr = zones.map((z) => rowsMap[z.id]).filter(Boolean);
     onComplete({ rows: arr });
@@ -65,9 +83,30 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
         </p>
       </div>
 
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-3 mb-4 flex justify-between items-center sticky top-0 z-10">
-        <span className="text-sm text-gray-400">Capacidad total calculada</span>
-        <span className="text-xl font-bold text-blue-400">{totalCapacity.toLocaleString()} asientos</span>
+      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-3 mb-4 sticky top-0 z-10">
+        <div className="flex justify-between items-center">
+          <div>
+            <span className="text-sm text-gray-400">Capacidad total configurada</span>
+            {capacityReport && (
+              <div className={`text-[11px] mt-0.5 ${capacityReport.fits ? 'text-emerald-400' : 'text-red-400'}`}>
+                {capacityReport.fits
+                  ? `cabe en el contenedor (~${capacityReport.maxSeats} máx)`
+                  : `excede en ${capacityReport.configuredSeats - capacityReport.maxSeats} (máx ${capacityReport.maxSeats})`}
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-bold text-blue-400">{totalCapacity.toLocaleString()}</span>
+            <button
+              type="button"
+              onClick={handleAutoFit}
+              className="text-[11px] bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg font-medium"
+              title="Ajustar filas/butacas automáticamente para caber en el contenedor"
+            >
+              Ajustar auto
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="space-y-3 mb-6">

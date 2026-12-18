@@ -210,6 +210,7 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
             zones={data.zones || []}
             curves={data.curves || []}
             initialRows={data.rows}
+            fullData={data}
             onComplete={(payload) => save(payload, 7)}
             onLiveUpdate={updateLive}
             onBack={goBack}
