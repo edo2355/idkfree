@@ -8,6 +8,8 @@ import {
 import Step3_StageOrField from '../components/wizard/Step3_StageOrField';
 import Step4_Zones from '../components/wizard/Step4_Zones';
 import Step6_Rows from '../components/wizard/Step6_Rows';
+import Step8_RemovableSeats from '../components/wizard/Step8_RemovableSeats';
+import Step7_Exits from '../components/wizard/Step7_Exits';
 import Step5_Curves from '../components/wizard/Step5_Curves';
 
 const STEP_LABELS = [
@@ -189,10 +191,26 @@ export default function OrganizerWizard() {
             onBack={goBack}
           />
         )}
-        {step >= 7 && (
+        {step === 7 && (
+          <Step7_Exits
+            containerShape={data.container_shape}
+            initialExits={data.exits}
+            onComplete={(payload) => save(payload, 8)}
+            onBack={goBack}
+          />
+        )}
+        {step === 8 && (
+          <Step8_RemovableSeats
+            eventKind={data.event_kind}
+            initialStageSeats={data.stage_seats}
+            onComplete={(payload) => save(payload, 9)}
+            onBack={goBack}
+          />
+        )}
+        {step >= 9 && (
           <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-8 text-center">
             <p className="text-gray-400 mb-4">
-              Pasos 7-10 (Salidas, Removibles, Revisión, Editor) en construcción.
+              Pasos 9 (Revisión) y 10 (Editor visual) en construcción.
             </p>
             <div className="flex gap-2 justify-center">
               <button onClick={goBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
