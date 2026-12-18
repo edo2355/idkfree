@@ -97,6 +97,7 @@ export const FALLBACK_CONTAINER_SHAPES = [
   { slug: 'circular_bowl', label: 'Bowl circular', icon: '⭕', description: 'Arena, estadio moderno' },
   { slug: 'rectangular', label: 'Rectangular', icon: '⬛', description: 'Teatro, cine, caja' },
   { slug: 'horseshoe', label: 'Herradura', icon: '🔲', description: 'Ópera, teatro clásico' },
+  { slug: 'capsule', label: 'Píldora / Estadio', icon: '💊', description: 'Recto en lados, curvo en puntas' },
   { slug: 'octagonal', label: 'Octagonal', icon: '⬡', description: 'Arena polivalente' },
   { slug: 'custom', label: 'Personalizado', icon: '✏️', description: 'Dibujar libre' },
 ];
@@ -335,6 +336,7 @@ export const CURVE_PATTERNS: CurvePatternOption[] = [
 ];
 
 export function suggestCurvePattern(containerShape?: string): CurveConfig['pattern'] {
+  if (containerShape === 'capsule')       return 'arcs';
   if (containerShape === 'circular_bowl') return 'arcs';
   if (containerShape === 'horseshoe')     return 'fan';
   if (containerShape === 'octagonal')     return 'radial_sectors';
