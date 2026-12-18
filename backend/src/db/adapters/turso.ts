@@ -81,6 +81,12 @@ export const tursoAdapter: DBAdapter = {
     const client = getClient();
     const statements = sql.split(';').map(s => s.trim()).filter(Boolean);
     for (const stmt of statements) {
+      // Skip comment-only statements (Turso rejects them con SQL_PARSE_ERROR)
+      const hasCode = stmt.split('\n').some(line => {
+        const t = line.trim();
+        return t.length > 0 && !t.startsWith('--');
+      });
+      if (!hasCode) continue;
       await client.execute(stmt);
     }
   },
