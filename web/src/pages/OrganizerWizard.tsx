@@ -9,6 +9,8 @@ import Step3_StageOrField from '../components/wizard/Step3_StageOrField';
 import Step4_Zones from '../components/wizard/Step4_Zones';
 import Step6_Rows from '../components/wizard/Step6_Rows';
 import Step8_RemovableSeats from '../components/wizard/Step8_RemovableSeats';
+import Step10_Designer from '../components/wizard/Step10_Designer';
+import Step9_Review from '../components/wizard/Step9_Review';
 import Step7_Exits from '../components/wizard/Step7_Exits';
 import Step5_Curves from '../components/wizard/Step5_Curves';
 
@@ -29,6 +31,7 @@ export default function OrganizerWizard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [generatedLayout, setGeneratedLayout] = useState<any>(null);
 
   // === Load or create draft ===
   useEffect(() => {
@@ -207,18 +210,26 @@ export default function OrganizerWizard() {
             onBack={goBack}
           />
         )}
-        {step >= 9 && (
-          <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-8 text-center">
-            <p className="text-gray-400 mb-4">
-              Pasos 9 (Revisión) y 10 (Editor visual) en construcción.
-            </p>
-            <div className="flex gap-2 justify-center">
-              <button onClick={goBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
-              <button onClick={() => navigate('/dashboard')} className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">
-                Guardar y salir
-              </button>
-            </div>
-          </div>
+        {step === 9 && layoutId && (
+          <Step9_Review
+            data={data}
+            layoutId={layoutId}
+            eventName={data.event_subtype || data.event_kind || 'Mi recinto'}
+            onBack={goBack}
+            onCompleted={(layout) => {
+              setGeneratedLayout(layout);
+              setStep(10);
+            }}
+          />
+        )}
+        {step === 10 && layoutId && (
+          <Step10_Designer
+            data={data}
+            layoutId={layoutId}
+            eventName={data.event_subtype || data.event_kind || 'Mi recinto'}
+            initialLayout={generatedLayout}
+            onBack={goBack}
+          />
         )}
       </div>
     </div>
