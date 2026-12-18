@@ -42,8 +42,11 @@ export default function OrganizerWizard() {
         if (layoutId) {
           const existing = await getLayout(token, layoutId);
           if (existing) {
-            setStep(existing.wizard_step || 0);
+            const rawStep = existing.wizard_step || 0;
+            const clampedStep = rawStep >= 10 ? 10 : rawStep;
+            setStep(clampedStep);
             if (existing.data) setData(existing.data);
+            if (existing.layout) setGeneratedLayout(existing.layout);
             setLoading(false);
             return;
           }
