@@ -1,14 +1,5 @@
 #!/usr/bin/env node
-// download-world.mjs — orquestador de descarga mundial por bbox grid.
-// Uso:
-//   node download-world.mjs                      → todos (skip ya descargados)
-//   node download-world.mjs --region=americas    → solo Américas
-//   node download-world.mjs --region=europe
-//   node download-world.mjs --region=asia --region=africa
-//   node download-world.mjs US BR MX             → países específicos
-//   node download-world.mjs --force US           → re-descargar
-//   node download-world.mjs --list               → lista disponible sin descargar
-
+// download-world.mjs — v2: 1 query multi-bbox por país + backoff + pausa larga
 import { COUNTRIES, splitBbox } from './countries.mjs';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { resolve } from 'path';
@@ -16,24 +7,23 @@ import { resolve } from 'path';
 const args = process.argv.slice(2);
 const flags = new Set(args.filter(a => a.startsWith('--')));
 const values = args.filter(a => !a.startsWith('--'));
-
 const regions = args.filter(a => a.startsWith('--region=')).map(a => a.split('=')[1]);
 const force = flags.has('--force');
 const listOnly = flags.has('--list');
-const skipPbfCountry = flags.has('--skip-pbf'); // skip US, BR, DE, etc. (los muy grandes)
+const skipPbf = flags.has('--skip-pbf');
+const useCenter = flags.has('--center');
 
 const dataDir = resolve(process.cwd(), 'data/osm');
 mkdirSync(dataDir, { recursive: true });
 
 let targets = COUNTRIES;
-
 if (regions.length > 0) targets = targets.filter(c => regions.includes(c.region));
 if (values.length > 0) {
   const wanted = new Set(values.map(v => v.toUpperCase()));
   targets = targets.filter(c => wanted.has(c.code));
 }
 if (!force) targets = targets.filter(c => !existsSync(resolve(dataDir, `${c.code}.json`)));
-if (skipPbfCountry) targets = targets.filter(c => !c.pbf);
+if (skipPbf) targets = targets.filter(c => !c.pbf);
 
 if (listOnly) {
   console.log(`📋 Países disponibles (${targets.length}):`);
@@ -46,7 +36,7 @@ if (listOnly) {
 }
 
 if (targets.length === 0) {
-  console.log('ℹ️  Nada que descargar (usa --force para re-bajar o --list para listar)');
+  console.log('ℹ️  Nada que descargar');
   process.exit(0);
 }
 
@@ -60,36 +50,45 @@ const MIRRORS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
-function buildQuery(bbox) {
-  // bbox viene como [minLon, minLat, maxLon, maxLat]
-  // Overpass espera (south,west,north,east) = (minLat, minLon, maxLat, maxLon)
-  const [minLon, minLat, maxLon, maxLat] = bbox;
-  const bb = `${minLat},${minLon},${maxLat},${maxLon}`;
-  return `[out:json][timeout:120];
+function buildQueryMulti(bboxes, outMode = 'geom') {
+  const parts = [];
+  for (const [minLon, minLat, maxLon, maxLat] of bboxes) {
+    const bb = `${minLat},${minLon},${maxLat},${maxLon}`;
+    parts.push(
+      `way["building"~"stadium|sports_hall|arena|theatre|cinema|events_venue"](${bb});`,
+      `way["leisure"~"stadium|sports_centre"](${bb});`,
+      `way["amenity"~"theatre|cinema|concert_hall|nightclub|events_venue"](${bb});`
+    );
+  }
+  return `[out:json][timeout:300][maxsize:1073741824];
 (
-  way["building"~"stadium|sports_hall|arena|theatre|cinema|events_venue"](${bb});
-  way["leisure"~"stadium|sports_centre"](${bb});
-  way["amenity"~"theatre|cinema|concert_hall|nightclub|events_venue"](${bb});
+${parts.join('\n')}
 );
-out geom tags;`;
+out ${outMode} tags;`;
 }
 
-async function queryOverpass(bbox) {
-  for (const url of MIRRORS) {
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'idkfree-venue-ingest/1.0 (contact idkfree@app)',
-        },
-        body: 'data=' + encodeURIComponent(buildQuery(bbox)),
-        signal: AbortSignal.timeout(120000),
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (data.elements) return data;
-    } catch { /* next mirror */ }
+async function queryOverpass(queryStr) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    for (const url of MIRRORS) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'idkfree-venue-ingest/1.0 (contact idkfree@app)',
+          },
+          body: 'data=' + encodeURIComponent(queryStr),
+          signal: AbortSignal.timeout(180000),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.elements) return { data, url, attempt };
+        }
+      } catch {}
+    }
+    const wait = 60 * Math.pow(2, attempt); // 60, 120, 240, 480, 960s
+    console.log(`   ⏳ backoff ${wait}s (intento ${attempt + 1}/5)...`);
+    await new Promise(r => setTimeout(r, wait * 1000));
   }
   return null;
 }
@@ -99,69 +98,39 @@ const failedCountries = [];
 
 for (const c of targets) {
   if (!c.bbox) {
-    console.log(`⏭️  ${c.code} ${c.name} — sin bbox definido (usa PBF manual)`);
+    console.log(`⏭️  ${c.code} ${c.name} — sin bbox`);
     failedCountries.push(c);
     failCount++;
     continue;
   }
 
   const boxes = splitBbox(c.bbox, c.grid);
-  console.log(`🔍 ${c.code} ${c.name} — ${boxes.length} bboxes (${c.grid[0]}×${c.grid[1]})`);
+  console.log(`🔍 ${c.code} ${c.name} — 1 query con ${boxes.length} bboxes`);
   const t0 = Date.now();
 
-  const seen = new Set();
-  const merged = [];
-  let boxesOk = 0, boxesFail = 0;
+  const q = buildQueryMulti(boxes, useCenter ? 'center' : 'geom');
+  const result = await queryOverpass(q);
 
-  for (let i = 0; i < boxes.length; i++) {
-    const box = boxes[i];
-    const bbStr = box.join(',');
-    process.stdout.write(`   [${i + 1}/${boxes.length}] ${bbStr}... `);
-    const data = await queryOverpass(bbStr);
-    if (!data) {
-      console.log('❌');
-      boxesFail++;
-    } else {
-      console.log(`✅ ${data.elements.length}`);
-      for (const el of data.elements) {
-        const key = `way/${el.id}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(el);
-        }
-      }
-      boxesOk++;
-    }
-    // pequeña pausa entre bboxes (respeto a Overpass)
-    if (i < boxes.length - 1) await new Promise(r => setTimeout(r, 6000));
-  }
-
-  const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
-  if (merged.length === 0) {
-    console.log(`   ❌ 0 elementos (${boxesOk} bboxes ok, ${boxesFail} fail) — ${elapsed}s`);
+  if (!result || !result.data?.elements?.length) {
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    console.log(`   ❌ 0 elementos — ${elapsed}s`);
     failedCountries.push(c);
     failCount++;
+    await new Promise(r => setTimeout(r, 60000)); // 60s entre fallos
     continue;
   }
 
+  const elements = result.data.elements;
   const outFile = resolve(dataDir, `${c.code}.json`);
-  writeFileSync(outFile, JSON.stringify({ elements: merged }, null, 2));
-  console.log(`   ✅ ${merged.length} únicos (${boxesOk}/${boxes.length} bboxes) — ${elapsed}s → ${c.code}.json`);
+  writeFileSync(outFile, JSON.stringify({ elements }, null, 2));
+  const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+  console.log(`   ✅ ${elements.length} elementos — ${elapsed}s (${result.url.split('/')[2]})`);
   okCount++;
 
-  // pausa entre países
-  await new Promise(r => setTimeout(r, 15000));
+  await new Promise(r => setTimeout(r, 30000)); // 30s entre países ok
 }
 
 console.log('');
-console.log(`═══════════════════════════════════════════════════`);
+console.log(`═══════════════════════════════════════════════`);
 console.log(`✅ OK: ${okCount}  ❌ Fallidos: ${failCount}`);
-console.log(`═══════════════════════════════════════════════════`);
-
-if (failedCountries.length > 0) {
-  console.log('');
-  console.log('Fallidos (usa PBF para estos):');
-  for (const c of failedCountries) {
-    console.log(`  ${c.code}  ${c.name}${c.pbf ? '  → node pbf-extract.mjs ' + c.code : '  (sin config PBF)'}`);
-  }
-}
+console.log(`═══════════════════════════════════════════════`);
