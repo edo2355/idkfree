@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { WizardData, DEFAULT_DIMENSIONS, FIELD_DIMENSIONS, suggestCurvePattern } from '../../data/venuePresets';
 import { calculateCapacity, metersToPxScale } from '../../data/wizardCalc';
+import { getFieldSvg } from '../../data/sportsFieldsMap';
 import {
   containerOutline, ringPath, rectPath, innerFraction, wedgePath, labelMid,
 } from '../../data/zoneGeometry';
@@ -14,10 +15,19 @@ const EXIT_COLORS: Record<string, string> = {
   main: '#3B82F6', emergency: '#EF4444', vip: '#8B5CF6', stage: '#F97316', accessible: '#22C55E',
 };
 
+const EXIT_ICON_MAP: Record<string, string> = {
+  main: '/icons/exit.svg',
+  emergency: '/icons/exit-emergency.svg',
+  vip: '/icons/vip.svg',
+  stage: '/icons/stage.svg',
+  accessible: '/icons/accessible.svg',
+};
+
 export default function WizardPreview({ data, step }: Props) {
   const [showGrid, setShowGrid] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showSeats, setShowSeats] = useState(true);
+  const [fieldSvgPath, setFieldSvgPath] = useState<string | null>(null);
 
   const dims = data.container_dimensions || DEFAULT_DIMENSIONS[data.location_type || 'other'] || { width_m: 25, height_m: 20 };
   const W = dims.width_m;
@@ -45,7 +55,15 @@ export default function WizardPreview({ data, step }: Props) {
   const stage = data.stage_config;
   const isSports = data.event_kind === 'sports';
   const stagePos = stage?.position || 'front';
-  const isCenter = stagePos === 'center' || stagePos === 'arena_360';
+  const isCenter = stagePos === 'center';
+
+  useEffect(() => {
+    if (!isSports) { setFieldSvgPath(null); return; }
+    const ft = stage?.field_type || data.event_subtype || 'soccer';
+    let active = true;
+    getFieldSvg(ft).then((p) => { if (active) setFieldSvgPath(p); });
+    return () => { active = false; };
+  }, [isSports, stage?.field_type, data.event_subtype]);
 
   const report = calculateCapacity(data);
 
@@ -196,6 +214,23 @@ export default function WizardPreview({ data, step }: Props) {
     if (!stage && !isSports) return null;
     if (isSports) {
       const { x, y, w, h } = stageRect;
+      if (fieldSvgPath) {
+        const fieldSlug = stage?.field_type || data.event_subtype || 'soccer';
+        const fieldPretty = fieldSlug.charAt(0).toUpperCase() + fieldSlug.slice(1).replace(/_/g, ' ');
+        return (
+          <g>
+            <image href={fieldSvgPath} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
+            {showLabels && (
+              <g>
+                <rect x={cx - 32} y={cy - 7} width={64} height={14} rx={3} fill="rgba(0,0,0,0.78)" />
+                <text x={cx} y={cy + 2.5} textAnchor="middle" fontSize={8} fill="#fff" fontWeight={700}>
+                  {fieldPretty}
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      }
       return (
         <g>
           <rect x={x} y={y} width={w} height={h} rx={4} fill="rgba(34,197,94,0.85)" stroke="#22C55E" strokeWidth={1.8} />
@@ -233,12 +268,19 @@ export default function WizardPreview({ data, step }: Props) {
       const exX = bbox.x + (ex.x_pct / 100) * bbox.w;
       const exY = bbox.y + (ex.y_pct / 100) * bbox.h;
       const color = EXIT_COLORS[ex.type] || '#fff';
+      const icon = EXIT_ICON_MAP[ex.type];
       return (
         <g key={i}>
-          <circle cx={exX} cy={exY} r={8} fill={color} stroke="#fff" strokeWidth={1.3} />
-          <text x={exX} y={exY + 2.5} textAnchor="middle" fontSize={7.5} fill="#fff" fontWeight={800}>E</text>
+          {icon ? (
+            <image href={icon} x={exX - 11} y={exY - 11} width={22} height={22} />
+          ) : (
+            <>
+              <circle cx={exX} cy={exY} r={8} fill={color} stroke="#fff" strokeWidth={1.3} />
+              <text x={exX} y={exY + 2.5} textAnchor="middle" fontSize={7.5} fill="#fff" fontWeight={800}>E</text>
+            </>
+          )}
           {showLabels && (
-            <text x={exX} y={exY - 12} textAnchor="middle" fontSize={7} fill={color} fontWeight={600}>{ex.label.slice(0, 10)}</text>
+            <text x={exX} y={exY - 15} textAnchor="middle" fontSize={7} fill={color} fontWeight={600}>{ex.label.slice(0, 10)}</text>
           )}
         </g>
       );
