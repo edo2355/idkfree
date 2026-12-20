@@ -4,6 +4,26 @@ import { requireAuth } from '../middleware/auth.js';
 import { randomUUID } from 'crypto';
 import { findCountry, splitBbox, type CountryConfig } from '../data/countriesConfig.js';
 
+const CONTINENT_BY_CC: Record<string, string> = {
+  JM:'Caribe',TT:'Caribe',BS:'Caribe',HT:'Caribe',PR:'Caribe',BB:'Caribe',CU:'Caribe',DO:'Caribe',
+  AR:'Sudamérica',BR:'Sudamérica',BO:'Sudamérica',CL:'Sudamérica',CO:'Sudamérica',EC:'Sudamérica',
+  GY:'Sudamérica',PY:'Sudamérica',PE:'Sudamérica',SR:'Sudamérica',UY:'Sudamérica',VE:'Sudamérica',
+  BZ:'Centroamérica',CR:'Centroamérica',SV:'Centroamérica',GT:'Centroamérica',HN:'Centroamérica',NI:'Centroamérica',PA:'Centroamérica',
+  CY:'Europa',MT:'Europa',IS:'Europa',EE:'Europa',LV:'Europa',LT:'Europa',SI:'Europa',HR:'Europa',
+  BA:'Europa',MK:'Europa',AL:'Europa',ME:'Europa',MD:'Europa',SK:'Europa',PT:'Europa',IE:'Europa',
+  BE:'Europa',NL:'Europa',CH:'Europa',AT:'Europa',CZ:'Europa',HU:'Europa',RO:'Europa',BG:'Europa',
+  RS:'Europa',GR:'Europa',DK:'Europa',FI:'Europa',NO:'Europa',SE:'Europa',PL:'Europa',ES:'Europa',
+  IT:'Europa',DE:'Europa',FR:'Europa',GB:'Europa',TR:'Europa',LU:'Europa',
+  LB:'Asia/Oceanía',JO:'Asia/Oceanía',IL:'Asia/Oceanía',KW:'Asia/Oceanía',BH:'Asia/Oceanía',
+  QA:'Asia/Oceanía',AE:'Asia/Oceanía',SG:'Asia/Oceanía',HK:'Asia/Oceanía',MO:'Asia/Oceanía',
+  BN:'Asia/Oceanía',LK:'Asia/Oceanía',NP:'Asia/Oceanía',BD:'Asia/Oceanía',PK:'Asia/Oceanía',
+  MY:'Asia/Oceanía',PH:'Asia/Oceanía',VN:'Asia/Oceanía',TH:'Asia/Oceanía',KR:'Asia/Oceanía',
+  TW:'Asia/Oceanía',IR:'Asia/Oceanía',SA:'Asia/Oceanía',ID:'Asia/Oceanía',JP:'Asia/Oceanía',
+  IN:'Asia/Oceanía',FJ:'Asia/Oceanía',PG:'Asia/Oceanía',NZ:'Asia/Oceanía',AU:'Asia/Oceanía',
+  TN:'África',MA:'África',DZ:'África',EG:'África',ZA:'África',NG:'África',KE:'África',
+  GH:'África',ET:'África',SN:'África',CI:'África',CM:'África',AO:'África',MZ:'África',TZ:'África',UG:'África',
+};
+
 const MIRRORS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.openstreetmap.fr/api/interpreter',
@@ -190,10 +210,11 @@ async function runCountryIngest(cc: string, config: CountryConfig, logId: string
 
       if (existing.has(osmId)) { skipped++; continue; }
 
+      const continent = CONTINENT_BY_CC[cc] || null;
       await query(
-        `INSERT OR IGNORE INTO venues (id, name, type, country, city, shape, seated_capacity, latitude, longitude, source, osm_id, shape_confidence, shape_metrics_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'osm', ?, ?, ?)`,
-        [id, String(name).slice(0, 200), type, cc, city, shape, cap, lat, lon, osmId, confidence, JSON.stringify(metrics)]
+        `INSERT OR IGNORE INTO venues (id, name, type, country, continent, city, shape, seated_capacity, latitude, longitude, source, osm_id, shape_confidence, shape_metrics_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'osm', ?, ?, ?)`,
+        [id, String(name).slice(0, 200), type, cc, continent, city, shape, cap, lat, lon, osmId, confidence, JSON.stringify(metrics)]
       );
       inserted++;
     } catch (e: any) {
