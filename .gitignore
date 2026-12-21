@@ -74,3 +74,10 @@ firebase-service-account*.json
 # Repos de investigación (no subir)
 docs/research-repos-clave/
 docs/research-repos/
+check_google.sh
+backup_google_*
+backup_auth_*
+check_google*.sh
+seatlayer-performance/
+audit_*.sh
+auditoria_*.txt

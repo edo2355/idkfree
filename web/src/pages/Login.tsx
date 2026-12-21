@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+
+const GOOGLE_CLIENT_ID = ((import.meta as any).env?.VITE_GOOGLE_CLIENT_ID as string) || '';
+const GOOGLE_READY = GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes('REEMPLAZA');
 
 export default function Login() {
   const navigate = useNavigate();
@@ -10,7 +14,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
@@ -18,16 +22,33 @@ export default function Login() {
       const res = await fetch('https://idkfree.onrender.com/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error');
       login(data.accessToken, data.user || { id: data.userId, alias: data.alias });
       navigate('/dashboard');
-    } catch (err) {
+    } catch (err: any) {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse: any) => {
+    setError('');
+    try {
+      const res = await fetch('https://idkfree.onrender.com/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: credentialResponse.credential }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al autenticar con Google');
+      login(data.accessToken, data.user);
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err?.message || 'Error al iniciar con Google');
     }
   };
 
@@ -37,6 +58,33 @@ export default function Login() {
         <h1 className="text-white text-3xl font-bold mb-2">Login</h1>
         <p className="text-gray-500 text-sm mb-6">Accede a tu cuenta</p>
         {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+
+        {GOOGLE_READY ? (
+          <div className="mb-4 flex justify-center">
+            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError('Error al conectar con Google')}
+                theme="filled_black"
+                size="large"
+                shape="pill"
+                text="continue_with"
+                width="320"
+              />
+            </GoogleOAuthProvider>
+          </div>
+        ) : (
+          <div className="mb-4 text-xs text-yellow-600 text-center">
+            Google OAuth no configurado (falta VITE_GOOGLE_CLIENT_ID en web/.env)
+          </div>
+        )}
+
+        <div className="flex items-center gap-3 my-4">
+          <div className="h-px flex-1 bg-[#1a1a1a]"></div>
+          <span className="text-xs text-gray-600">o con email</span>
+          <div className="h-px flex-1 bg-[#1a1a1a]"></div>
+        </div>
+
         <form onSubmit={submit}>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full bg-[#111] border border-[#222] text-white p-3 rounded mb-3" />
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full bg-[#111] border border-[#222] text-white p-3 rounded mb-4" />
@@ -45,7 +93,7 @@ export default function Login() {
           </button>
         </form>
         <p className="text-gray-500 text-sm mt-4 text-center">
-          No tienes cuenta? <a href="/register" className="text-white underline">Registrate</a>
+          ¿No tienes cuenta? <a href="/register" className="text-white underline">Regístrate</a>
         </p>
       </div>
     </div>
