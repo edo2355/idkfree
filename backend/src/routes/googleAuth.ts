@@ -61,6 +61,16 @@ export async function googleAuthRoutes(app: FastifyInstance) {
       }
 
       const jwtToken = app.jwt.sign({ sub: user.id, alias: user.alias });
+      app.log.info({
+        event: 'auth_google_login',
+        method: 'google',
+        userId: user.id,
+        alias: user.alias,
+        name: user.name,
+        email,
+        ip: (req as any).ip,
+        ua: (req as any).headers?.['user-agent'],
+      }, `✅ Google Login OK → ${user.alias} (${email})`);
       return reply.send({
         accessToken: jwtToken,
         user: { id: user.id, alias: user.alias, name: user.name },

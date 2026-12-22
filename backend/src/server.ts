@@ -95,7 +95,7 @@ await app.register(jwt, { secret: env.jwtSecret });
   app.addHook('onSend', async (req: any, reply: any, payload: any) => {
     try {
       const url: string = req.url || '';
-      const isAuth = req.method === 'POST' && /^\/api\/auth\/(login|github|register)/.test(url);
+      const isAuth = req.method === 'POST' && /^\/api\/auth\/(login|github|register|google)/.test(url);
       if (!isAuth) return payload;
       const sc: number = reply.statusCode;
       if (sc >= 200 && sc < 300) {
