@@ -1,10 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 
 const GOOGLE_CLIENT_ID = ((import.meta as any).env?.VITE_GOOGLE_CLIENT_ID as string) || '';
 const GOOGLE_READY = GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes('REEMPLAZA');
+
+function useGsiReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      if ((window as any)?.google?.accounts?.id) { setReady(true); return; }
+      setTimeout(check, 200);
+    };
+    check();
+  }, []);
+  return ready;
+}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -13,6 +25,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const gsiReady = useGsiReady();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,15 +75,22 @@ export default function Login() {
         {GOOGLE_READY ? (
           <div className="mb-4 flex justify-center">
             <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={() => setError('Error al conectar con Google')}
-                theme="filled_black"
-                size="large"
-                shape="pill"
-                text="continue_with"
-                width="320"
-              />
+              {gsiReady ? (
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() => setError('Error al conectar con Google')}
+                  theme="outline"
+                  size="large"
+                  shape="pill"
+                  text="continue_with"
+                  width={320}
+                />
+              ) : (
+                <div className="h-[44px] w-[320px] flex items-center justify-center gap-2 rounded-full border border-[#2a2a2a] bg-[#111] text-gray-400 text-sm">
+                  <span className="inline-block w-4 h-4 rounded-full border-2 border-gray-500 border-t-transparent animate-spin"></span>
+                  Cargando Google...
+                </div>
+              )}
             </GoogleOAuthProvider>
           </div>
         ) : (
