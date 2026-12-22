@@ -21,6 +21,9 @@ import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
 import NotFound from './pages/NotFound';
+import Contact from './pages/Contact';
+import TermsOfService from './pages/TermsOfService';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import OrganizerWizard from './pages/OrganizerWizard';
 import KycPage from './pages/KycPage';
 import Integrations from './pages/Integrations';
@@ -67,6 +70,9 @@ function App() {
         </Route>
 
         {/* 3. Cualquier ruta desconocida vuelve al inicio */}
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
