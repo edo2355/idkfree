@@ -52,8 +52,6 @@ export default function Landing() {
             <button onClick={toggleTheme} className="p-2 text-gray-500 hover:text-brand-blue transition-colors">
               {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </button>
-            <Link to="/login" className="text-xs font-mono hover:text-brand-blue transition-colors hidden md:block">LOG IN</Link>
-            <Link to="/waitlist" className="bg-gray-900 dark:bg-white text-white dark:text-black px-4 py-2 text-xs font-bold font-mono hover:bg-brand-blue dark:hover:bg-brand-blue hover:text-white transition-colors">GET ACCESS</Link>
           </div>
         </div>
       </nav>
@@ -78,8 +76,8 @@ export default function Landing() {
           <p className="max-w-2xl text-gray-600 dark:text-gray-400 font-mono text-sm md:text-base mb-10 leading-relaxed">
             La cadena es tuya. Verifica todo. Monetiza tu talento desde cualquier lugar del mundo sin depender de la banca tradicional.
           </p>
-          <Link to="/waitlist" className="group relative bg-gray-900 dark:bg-white text-white dark:text-black px-8 py-4 font-bold font-mono text-sm uppercase tracking-widest flex items-center gap-3 overflow-hidden">
-            <span className="relative z-10 flex items-center gap-2">Iniciar Protocolo <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" /></span>
+          <Link to="/login" className="group relative bg-gray-900 dark:bg-white text-white dark:text-black px-8 py-4 font-bold font-mono text-sm uppercase tracking-widest flex items-center gap-3 overflow-hidden">
+            <span className="relative z-10 flex items-center gap-2">GET ACCESS <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" /></span>
             <div className="absolute inset-0 bg-brand-blue translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out z-0"></div>
           </Link>
         </div>
