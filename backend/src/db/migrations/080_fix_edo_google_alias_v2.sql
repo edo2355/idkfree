@@ -1,19 +1,9 @@
--- 080_fix_edo_google_alias_v2.sql
--- La migración 079 tenía el email mal escrito (eduardoraelamtevaldes vs eduardorafaelamatevaldes).
--- Corrige alias + name del usuario Google real de Eduardo.
+-- 080_fix_edo_google_alias_v2.sql (v2 — conflict-safe)
+-- 'edoam' ya estaba tomado → UNIQUE constraint error.
+-- Se usa 'edoam_rafael' (muy improbable que esté tomado) + userId exacto (del log de Render).
 
 UPDATE users
-SET alias = 'edoam',
+SET alias = 'edoam_rafael',
     name = 'Edo Amate'
-WHERE id IN (
-  SELECT user_id
-  FROM user_credentials
-  WHERE email = 'eduardorafaelamatevaldes@gmail.com'
-);
-
--- Backup alternativo por email directo en users (por si no tiene credencial aún)
-UPDATE users
-SET alias = 'edoam',
-    name = 'Edo Amate'
-WHERE email = 'eduardorafaelamatevaldes@gmail.com'
-  AND (alias LIKE 'resend_test%' OR name IS NULL);
+WHERE id = '65761dad-2b82-47f9-a691-917c70e1a4f8'
+  AND (alias != 'edoam_rafael' OR name IS NULL);
