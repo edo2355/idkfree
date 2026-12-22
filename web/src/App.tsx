@@ -20,6 +20,7 @@ import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
+import NotFound from './pages/NotFound';
 import OrganizerWizard from './pages/OrganizerWizard';
 import KycPage from './pages/KycPage';
 import Integrations from './pages/Integrations';
@@ -66,7 +67,7 @@ function App() {
         </Route>
 
         {/* 3. Cualquier ruta desconocida vuelve al inicio */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
   );
