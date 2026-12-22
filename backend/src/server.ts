@@ -90,6 +90,46 @@ await app.register(jwt, { secret: env.jwtSecret });
     }
   });
 
+  // === Auth audit log — visible en Render Application Logs ===
+  // Detecta cualquier login/register exitoso y loguea userId + alias + IP + UA
+  app.addHook('onSend', async (req: any, reply: any, payload: any) => {
+    try {
+      const url: string = req.url || '';
+      const isAuth = req.method === 'POST' && /^\/api\/auth\/(login|github|register)/.test(url);
+      if (!isAuth) return payload;
+      const sc: number = reply.statusCode;
+      if (sc >= 200 && sc < 300) {
+        let body: any = payload;
+        try { body = typeof payload === 'string' ? JSON.parse(payload) : payload; } catch {}
+        const u = body?.user || {};
+        const userId = body?.userId || u?.id || u?.userId;
+        const alias = body?.alias || u?.alias;
+        const name = body?.name || u?.name;
+        if (userId) {
+          req.log.info({
+            event: 'auth_login_success',
+            route: url,
+            userId,
+            alias,
+            name,
+            ip: req.ip,
+            ua: req.headers?.['user-agent'],
+          }, `✅ Login OK [${url}] → ${alias || userId}`);
+        }
+      } else if (sc >= 400) {
+        req.log.warn({
+          event: 'auth_login_failure',
+          route: url,
+          status: sc,
+          email: req.body?.email,
+          ip: req.ip,
+        }, `❌ Login FAIL [${url}] → ${sc}`);
+      }
+    } catch { /* silent */ }
+    return payload;
+  });
+
+
 await app.register(multipart, { limits: { fileSize: 25 * 1024 * 1024 } });
 await app.register(fastifyStatic, { root: join(process.cwd(), 'uploads'), prefix: '/uploads/' });
 
