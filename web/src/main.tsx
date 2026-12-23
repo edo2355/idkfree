@@ -1,3 +1,13 @@
+// Umami analytics
+const umamiId = (import.meta as any).env?.VITE_UMAMI_ID;
+if (umamiId) {
+  const s = document.createElement('script');
+  s.async = true; s.defer = true;
+  s.src = 'https://cloud.umami.is/script.js';
+  s.setAttribute('data-website-id', umamiId);
+  document.head.appendChild(s);
+}
+
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'

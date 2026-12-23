@@ -16,6 +16,7 @@ import { businessRoutes } from './routes/businessRoutes.js';
 import { qvapayRoutes } from './routes/qvapayRoutes.js';
 import { ticketingRoutes } from './routes/ticketingRoutes.js';
 import Fastify from 'fastify';
+import * as Sentry from '@sentry/node';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import jwt from '@fastify/jwt';
@@ -53,6 +54,11 @@ import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import { join } from 'path';
 import { pool, query } from './db/pool.js';
+
+if (process.env.SENTRY_DSN) {
+  Sentry.init({ dsn: process.env.SENTRY_DSN, environment: process.env.NODE_ENV || 'dev', tracesSampleRate: 0.1 });
+  console.log('✅ Sentry inicializado');
+}
 
 const app = Fastify({ logger: true });
 
@@ -249,7 +255,8 @@ setTimeout(() => {
 await app.register(businessRoutes, { prefix: '/api' });
 
 await checkAndSeedDatabase(app);
-  app.listen({ port: Number(env.port), host: '0.0.0.0' });
+  Sentry.setupFastifyErrorHandler(app);
+app.listen({ port: Number(env.port), host: '0.0.0.0' });
   console.log(`OK Aldea v2.0 escuchando en el puerto ${env.port}`);
 } catch (err) { app.log.error(err); process.exit(1); }
 
