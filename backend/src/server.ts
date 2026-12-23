@@ -261,3 +261,6 @@ app.listen({ port: Number(env.port), host: '0.0.0.0' });
 } catch (err) { app.log.error(err); process.exit(1); }
 
 process.on('SIGTERM', async () => { await app.close(); await pool.end(); process.exit(0); });
+
+// DEBUG: dispara error para testear Sentry (borrar después)
+app.get('/api/debug/sentry', async () => { throw new Error('Sentry test error'); });
