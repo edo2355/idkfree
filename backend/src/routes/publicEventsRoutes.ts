@@ -179,4 +179,16 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     }
   });
 
+  // GET /admin/env-check — diagnóstico (no expone valores)
+  app.get('/admin/env-check', async (req: any, reply: any) => {
+    const received = req.headers['x-admin-secret'];
+    const configured = typeof process.env.ADMIN_SECRET === 'string' && process.env.ADMIN_SECRET.length > 0;
+    return reply.send({
+      secretConfigured: configured,
+      secretLength: configured ? process.env.ADMIN_SECRET!.length : 0,
+      receivedLength: typeof received === 'string' ? received.length : 0,
+      matches: configured && received === process.env.ADMIN_SECRET,
+    });
+  });
+
 }
