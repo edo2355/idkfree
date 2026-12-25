@@ -11,6 +11,8 @@ import Reservas from './pages/Reservas';
 import EventCreator from './pages/EventCreator';
 import Deportes from './pages/Deportes';
 import AuthCallback from './pages/AuthCallback';
+import Events from './pages/Events';
+import EventDetail from './pages/EventDetail';
 
 // Páginas Protegidas (dentro del Dashboard)
 import Dashboard from './pages/Dashboard';
@@ -21,6 +23,7 @@ import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
 import NotFound from './pages/NotFound';
+import MyTickets from './pages/MyTickets';
 import Contact from './pages/Contact';
 import TermsOfService from './pages/TermsOfService';
 import PrivacyPolicy from './pages/PrivacyPolicy';
@@ -41,6 +44,8 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/events" element={<Events />} />
+        <Route path="/events/:id" element={<EventDetail />} />
 
         {/* 2. Rutas Protegidas (Requieren Login y tienen el Menú Lateral) */}
         <Route element={<ProtectedRoute />}>
@@ -63,6 +68,7 @@ function App() {
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/kyc" element={<KycPage />} />
             <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
+            <Route path="/my-tickets" element={<MyTickets />} />
             <Route path="/organizer/wizard/:eventId/:layoutId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard/:eventId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard" element={<OrganizerWizard />} />

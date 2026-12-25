@@ -48,6 +48,7 @@ export default function Landing() {
             <div className="w-6 h-6 bg-brand-blue flex items-center justify-center rounded-sm text-white"><Shield size={14} strokeWidth={3} /></div>
             IDKMEDIA<span className="text-brand-blue">.OS</span>
           </div>
+          <Link to="/events" className="text-xs font-mono text-gray-500 hover:text-brand-blue transition-colors">VER EVENTOS</Link>
           <div className="flex gap-4 items-center">
             <button onClick={toggleTheme} className="p-2 text-gray-500 hover:text-brand-blue transition-colors">
               {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
