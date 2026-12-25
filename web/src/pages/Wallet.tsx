@@ -1,24 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'react-qr-code';
 import TicketCard from '../components/TicketCard';
-import { Wallet as WalletIcon } from 'lucide-react';
+import { Wallet as WalletIcon, Ticket } from 'lucide-react';
+import { useAuthStore } from '../stores/authStore';
+import { API_BASE } from '../data/venuePresets';
 
 export default function Wallet() {
-  // Simulamos un ticket que viene de la base de datos
-  const [tickets] = useState([
-    {
-      id: 'tkt-123',
-      eventName: 'IDKMEDIA Underground Fest 2026',
-      eventDate: '2026-12-15T20:30:00.000Z', // Fecha futura
-      venueName: 'Coliseo de la Ciudad Deportiva, La Habana',
-      section: 'VIP',
-      row: 'C',
-      seat: '5'
-    }
-  ]);
+  const token = useAuthStore((s) => s.token);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_BASE}/tickets/mine`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(d => setTickets(d.tickets || []))
+      .catch(() => setTickets([]))
+      .finally(() => setLoading(false));
+  }, [token]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
-      
       <div className="flex items-center gap-3 border-b border-gray-200 dark:border-brand-border pb-4">
         <WalletIcon size={28} className="text-brand-blue" />
         <div>
@@ -27,27 +29,47 @@ export default function Wallet() {
         </div>
       </div>
 
-      {/* Contenedor con scroll horizontal (deslizable) */}
-      <div className="flex gap-6 overflow-x-auto pb-8 snap-x snap-mandatory hide-scrollbar">
-        {tickets.map(ticket => (
-          <div key={ticket.id} className="snap-center shrink-0">
-            <TicketCard 
-              eventName={ticket.eventName}
-              eventDate={ticket.eventDate}
-              venueName={ticket.venueName}
-              section={ticket.section}
-              row={ticket.row}
-              seat={ticket.seat}
-            />
-          </div>
-        ))}
-      </div>
+      {loading && <p className="text-gray-500">Cargando...</p>}
 
-      {/* Estilos para ocultar la barra de scroll en CSS */}
-      <style>{`
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
+      {!loading && tickets.length === 0 && (
+        <div className="text-center py-12 border border-dashed border-gray-300 dark:border-brand-border rounded-lg">
+          <Ticket size={48} className="text-gray-400 mx-auto mb-3" />
+          <p className="text-gray-500">No tienes tickets todavía.</p>
+          <a href="/events" className="text-brand-blue text-sm mt-2 inline-block hover:underline">Explorar eventos →</a>
+        </div>
+      )}
+
+      {!loading && tickets.length > 0 && (
+        <div className="space-y-4">
+          {tickets.map((t: any) => (
+            <div key={t.id} className={`bg-white dark:bg-[#0a0a0a] border-2 rounded-2xl p-4 ${t.scanned_at ? 'border-gray-300 dark:border-gray-700 opacity-60' : 'border-brand-blue'}`}>
+              <div className="flex gap-4 items-start">
+                <div className="flex-1 min-w-0">
+                  <TicketCard
+                    eventName={t.event_name || 'Evento'}
+                    eventDate={t.event_date || t.created_at}
+                    venueName={t.venue_name || 'Venue'}
+                    section={t.section_name || 'GA'}
+                    row={t.row_name || 'GA'}
+                    seat={t.seat_label || '1'}
+                  />
+                </div>
+                <div className="flex flex-col items-center gap-2 shrink-0">
+                  <div className="bg-white p-2 rounded-lg">
+                    <QRCode value={t.qr_payload || t.id} size={100} />
+                  </div>
+                  <span className="text-[10px] font-mono text-gray-500">
+                    {t.scanned_at ? '✓ USADO' : 'VÁLIDO'}
+                  </span>
+                  <span className="text-xs font-mono text-brand-blue">
+                    {t.currency} {t.price}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

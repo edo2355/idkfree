@@ -20,7 +20,6 @@ export default function WebLayout() {
   const privateNav = [
     { path: '/dashboard', icon: LayoutDashboard, label: 'DASHBOARD' },
     { path: '/ticketera', icon: Ticket, label: 'TICKETERA' },
-    { path: '/my-tickets', icon: Ticket, label: 'MIS TICKETS' },
     { path: '/catalog', icon: ShoppingBag, label: 'CATÁLOGO' },
     { path: '/wallet', icon: CreditCard, label: 'MI WALLET' },
     { path: '/feed', icon: Home, label: 'TIMELINE' },

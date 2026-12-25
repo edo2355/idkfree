@@ -125,9 +125,12 @@ export async function publicEventsRoutes(app: FastifyInstance) {
   app.get('/tickets/mine', { preHandler: [requireAuth] }, async (req: any, reply) => {
     try {
       const res = await query(
-        `SELECT id, event_id, venue_name, section_name, row_name, seat_label, seat_type,
-                price, currency, qr_payload, scanned_at, created_at
-         FROM event_tickets WHERE buyer_id = ? ORDER BY created_at DESC LIMIT 100`,
+        `SELECT t.id, t.event_id, t.venue_name, t.section_name, t.row_name, t.seat_label, t.seat_type,
+                t.price, t.currency, t.qr_payload, t.scanned_at, t.created_at,
+                e.name as event_name, e.event_date as event_date, e.promo_image_url as event_image
+         FROM event_tickets t
+         LEFT JOIN events e ON t.event_id = e.id
+         WHERE t.buyer_id = ? ORDER BY t.created_at DESC LIMIT 100`,
         [req.userId]
       );
       return reply.send({ tickets: res.rows });

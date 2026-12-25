@@ -23,7 +23,6 @@ import Wallet from './pages/Wallet';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
 import NotFound from './pages/NotFound';
-import MyTickets from './pages/MyTickets';
 import Contact from './pages/Contact';
 import TermsOfService from './pages/TermsOfService';
 import PrivacyPolicy from './pages/PrivacyPolicy';
@@ -68,7 +67,7 @@ function App() {
             <Route path="/integrations" element={<Integrations />} />
             <Route path="/kyc" element={<KycPage />} />
             <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
-            <Route path="/my-tickets" element={<MyTickets />} />
+            <Route path="/my-tickets" element={<Navigate to="/wallet" replace />} />
             <Route path="/organizer/wizard/:eventId/:layoutId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard/:eventId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard" element={<OrganizerWizard />} />
