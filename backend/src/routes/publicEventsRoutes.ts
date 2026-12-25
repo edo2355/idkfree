@@ -138,7 +138,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
   });
 
   // GET /api/orders/:id/status (auto-added)
-  app.get('/api/orders/:id/status', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+  app.get('/orders/:id/status', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
     const { id } = req.params as { id: string };
     const userId = req.userId;
     const _r = await query("SELECT id, buyer_id, status, amount, currency FROM orders WHERE id = ?", [id]); const row: any = _r.rows[0];
@@ -156,7 +156,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
 
   // POST /api/admin/run-migrations — aplica migraciones pendientes
   // Requiere header x-admin-secret === process.env.ADMIN_SECRET
-  app.post('/api/admin/run-migrations', async (req: any, reply: any) => {
+  app.post('/admin/run-migrations', async (req: any, reply: any) => {
     const secret = req.headers['x-admin-secret'];
     if (!process.env.ADMIN_SECRET || secret !== process.env.ADMIN_SECRET) {
       return reply.code(401).send({ error: 'unauthorized' });
