@@ -78,6 +78,28 @@ export async function ticketingRoutes(app: FastifyInstance) {
     try { return reply.send(await updateEvent(id, name, date, category, textTheme)); } catch (error) { return reply.code(500).send({ error: 'Error editando' }); }
   });
 
+  app.post('/ticketing/events/:id/publish', { preHandler: [requireAuth] }, async (req: any, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      const ev = await query('SELECT organizer_id FROM events WHERE id = ?', [id]);
+      if (ev.rows.length === 0) return reply.code(404).send({ error: 'Evento no encontrado' });
+      if ((ev.rows[0] as any).organizer_id !== req.userId) return reply.code(403).send({ error: 'No autorizado' });
+      await query("UPDATE events SET status = 'published', updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+      return reply.send({ success: true, status: 'published' });
+    } catch (e: any) { return reply.code(500).send({ error: e.message }); }
+  });
+
+  app.post('/ticketing/events/:id/unpublish', { preHandler: [requireAuth] }, async (req: any, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      const ev = await query('SELECT organizer_id FROM events WHERE id = ?', [id]);
+      if (ev.rows.length === 0) return reply.code(404).send({ error: 'Evento no encontrado' });
+      if ((ev.rows[0] as any).organizer_id !== req.userId) return reply.code(403).send({ error: 'No autorizado' });
+      await query("UPDATE events SET status = 'draft', updated_at = CURRENT_TIMESTAMP WHERE id = ?", [id]);
+      return reply.send({ success: true, status: 'draft' });
+    } catch (e: any) { return reply.code(500).send({ error: e.message }); }
+  });
+
   app.delete('/ticketing/events/:id', { preHandler: [requireAuth] }, async (req, reply) => {
     const { id } = req.params as { id: string };
     try { return reply.send(await deleteEvent(id)); } catch (error) { return reply.code(500).send({ error: 'Error eliminando' }); }
