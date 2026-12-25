@@ -10,6 +10,7 @@ import { passkeyAuthRoutes } from './routes/passkeyAuth.js';
 import { sponsorsRoutes } from './routes/sponsorsRoutes.js';
 import { venueLayoutsRoutes } from './routes/venueLayoutsRoutes.js';
 import { venueIngestRoutes } from './routes/venueIngestRoutes.js';
+import { publicEventsRoutes } from './routes/publicEventsRoutes.js';
 import { venueTaxonomyRoutes } from './routes/venueTaxonomyRoutes.js';
 import helmet from '@fastify/helmet';
 import { businessRoutes } from './routes/businessRoutes.js';
@@ -204,6 +205,7 @@ await app.register(paymentRoutes, { prefix: '/api' });
   app.register(sponsorsRoutes, { prefix: '/api' });
   app.register(venueLayoutsRoutes, { prefix: '/api' });
   app.register(venueIngestRoutes, { prefix: '/api' });
+  app.register(publicEventsRoutes, { prefix: '/api' });
   app.register(venueTaxonomyRoutes, { prefix: '/api' });
 await app.register(ticketingRoutes, { prefix: '/api' });
 
