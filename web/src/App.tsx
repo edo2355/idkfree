@@ -20,6 +20,8 @@ import Catalog from './pages/Catalog';
 import Ticketera from './pages/Ticketera';
 import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
+import OrderStatus from './pages/OrderStatus';
+import ScanTickets from './pages/ScanTickets';
 import Profile from './pages/Profile';
 import SponsorsDashboard from './pages/SponsorsDashboard';
 import NotFound from './pages/NotFound';
@@ -78,6 +80,8 @@ function App() {
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfService />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/order/:id/status" element={<OrderStatus />} />
+        <Route path="/tickets/scan" element={<ScanTickets />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>

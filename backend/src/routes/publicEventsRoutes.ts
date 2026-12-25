@@ -136,4 +136,47 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       return reply.send({ tickets: res.rows });
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });
+
+  // GET /api/orders/:id/status (auto-added)
+  app.get('/api/orders/:id/status', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    const { id } = req.params as { id: string };
+    const userId = req.userId;
+    const _r = await query("SELECT id, buyer_id, status, amount, currency FROM orders WHERE id = ?", [id]); const row: any = _r.rows[0];
+    if (!row) return reply.code(404).send({ error: 'order_not_found' });
+    if (row.buyer_id !== userId) return reply.code(403).send({ error: 'forbidden' });
+    return reply.send({
+      id: row.id,
+      status: row.status || 'pending',
+      amount: row.amount,
+      currency: row.currency,
+    });
+  });
+
+
+
+  // POST /api/admin/run-migrations — aplica migraciones pendientes
+  // Requiere header x-admin-secret === process.env.ADMIN_SECRET
+  app.post('/api/admin/run-migrations', async (req: any, reply: any) => {
+    const secret = req.headers['x-admin-secret'];
+    if (!process.env.ADMIN_SECRET || secret !== process.env.ADMIN_SECRET) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    try {
+      const { execFile } = await import('node:child_process');
+      const { promisify } = await import('node:util');
+      const run = promisify(execFile);
+      const { stdout, stderr } = await run('npx', ['tsx', 'src/db/migrate.ts'], {
+        cwd: process.cwd(),
+        timeout: 60000,
+      });
+      return reply.send({ ok: true, stdout, stderr });
+    } catch (e: any) {
+      return reply.code(500).send({
+        error: e?.message || 'migrate failed',
+        stdout: e?.stdout,
+        stderr: e?.stderr,
+      });
+    }
+  });
+
 }
