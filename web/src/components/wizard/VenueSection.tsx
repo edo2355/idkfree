@@ -40,7 +40,7 @@ export default function VenueSection({
 
   const model = useMemo(() => {
     if (!layout) return null;
-    const levels: any[] = (layout.levels || []).slice().sort((a, b) => (a.elevation || 0) - (b.elevation || 0));
+    const levels: any[] = (layout.levels || []).slice().sort((a: any, b: any) => (a.elevation || 0) - (b.elevation || 0));
     const elements: any[] = layout.elements || [];
 
     const tiers: TierModel[] = [];

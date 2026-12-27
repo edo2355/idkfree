@@ -5,11 +5,11 @@ const UNITS_PER_METER = 100;
 
 function curveForPattern(pattern?: string): number {
   if (!pattern || pattern === 'straight') return 0;
-  if (pattern === 'radial_sectors') return 0.08;
-  if (pattern === 'arcs') return 0.16;
-  if (pattern === 'fan_with_center') return 0.2;
-  if (pattern === 'fan') return 0.26;
-  if (pattern === 'bowl_360') return 0.32;
+  if (pattern === 'radial_sectors') return 15;
+  if (pattern === 'arcs') return 45;
+  if (pattern === 'fan_with_center') return 55;
+  if (pattern === 'fan') return 60;
+  if (pattern === 'bowl_360') return 75;
   return 0;
 }
 
@@ -88,12 +88,42 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
   const contentH = H * 0.7;
   const cellW = W / cols;
   const cellH = contentH / Math.max(1, rowsCount);
+    // Contorno del recinto como zona-anillo (VenueDesigner no pinta shell)
+    if (data.container_shape && data.container_shape !== 'rectangular') {
+      elements.push({
+        id: 'el_container',
+        type: 'zone',
+        levelId: levelList[0].id,
+        transform: { x: W / 2, y: H / 2, rotation: 0 },
+        width: W * 0.92,
+        height: H * 0.92,
+        curve: data.container_shape === 'capsule' ? 160 : 140,
+        placeType: null,
+      } as Element);
+    }
+
 
   zones.forEach((zone, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const px = col * cellW + cellW / 2;
-    const py = contentTop + row * cellH + cellH / 2;
+    let px: number;
+    let py: number;
+    let rot = 0;
+    const _domPattern = curves.find((c: any) => c.pattern)?.pattern || 'straight';
+    const _isRadial = _domPattern === 'radial_sectors';
+    const _isRing = _domPattern === 'arcs' || _domPattern === 'bowl_360' || _domPattern === 'fan' || _domPattern === 'fan_with_center';
+    if ((_isRing || _isRadial) && zones.length > 1) {
+      const angle = (-Math.PI / 2) + (i * 2 * Math.PI) / zones.length + Math.PI / zones.length;
+      const levelScale = _isRing ? 1 + 0.22 * Math.max(0, (zone.level || 1) - 1) : 1;
+      const rx = (_isRadial ? 0.30 : 0.28) * W * levelScale;
+      const ry = (_isRadial ? 0.30 : 0.28) * H * levelScale;
+      px = W / 2 + Math.cos(angle) * rx;
+      py = H / 2 + Math.sin(angle) * ry;
+      rot = (angle * 180 / Math.PI) + 90;
+    } else {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      px = col * cellW + cellW / 2;
+      py = contentTop + row * cellH + cellH / 2;
+    }
     const lvl = levelList.find((l) => l.id === 'level_' + zone.level) || levelList[0];
 
     const isStanding = zone.seating_type === 'standing';
@@ -119,7 +149,7 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
         id: 'el_' + zone.id.slice(0, 12),
         type: 'zone',
         levelId: lvl.id,
-        transform: { x: px, y: py, rotation: 0 },
+        transform: { x: px, y: py, rotation: rot },
         width: cellW * 0.8,
         height: cellH * 0.8,
         curve: 0,
@@ -145,7 +175,7 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
             transform: {
               x: px - (nCols - 1) * useS / 2 + tc * useS,
               y: py - (nRows - 1) * useS / 2 + tr * useS,
-              rotation: 0,
+              rotation: rot,
             },
             shape: 'round',
             places: placesPer,
@@ -172,7 +202,7 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
         id: 'el_' + zone.id.slice(0, 12),
         type: 'seatBlock',
         levelId: lvl.id,
-        transform: { x: px, y: py, rotation: 0 },
+        transform: { x: px, y: py, rotation: rot },
         rows: seatRows,
         cols: seatCols,
         rowLabels: labelRule(startLabel, dir),
