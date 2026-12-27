@@ -18,25 +18,26 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
   const [layout, setLayout] = useState<any>(() => initialLayout || wizardToLayout(data, eventName || 'Mi recinto'));
   // ── Tema (claro/oscuro) sincronizado con la app ──
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    if (document.documentElement.classList.contains('dark')) return 'dark';
-    if (document.documentElement.getAttribute('data-theme') === 'dark') return 'dark';
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-    return 'light';
+    if (typeof document === 'undefined') return 'light';
+    const isDark = document.documentElement.classList.contains('dark')
+      || document.body.classList.contains('dark')
+      || document.documentElement.getAttribute('data-theme') === 'dark'
+      || document.body.getAttribute('data-theme') === 'dark';
+    return isDark ? 'dark' : 'light';
   });
   useEffect(() => {
     const detect = () => {
       const isDark = document.documentElement.classList.contains('dark')
+        || document.body.classList.contains('dark')
         || document.documentElement.getAttribute('data-theme') === 'dark'
-        || window.matchMedia('(prefers-color-scheme: dark)').matches;
+        || document.body.getAttribute('data-theme') === 'dark';
       setTheme(isDark ? 'dark' : 'light');
     };
     detect();
     const obs = new MutationObserver(detect);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', detect);
-    return () => { obs.disconnect(); mq.removeEventListener('change', detect); };
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    return () => obs.disconnect();
   }, []);
 
   const [saving, setSaving] = useState(false);
@@ -80,7 +81,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
   const heightM = layout?.meta?.height ? Math.round(layout.meta.height / 100) : 0;
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 p-4 rounded-xl ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-white text-gray-900'}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold mb-1">Editor visual del recinto</h2>
