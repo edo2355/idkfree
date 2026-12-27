@@ -1,18 +1,41 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
+const ROTATE_DJ = true;
+const ROTATE_MS = 8000;
+
+const DJ_CANDIDATES = [
+  '/images/dj/dj-01.jpg',
+  '/images/dj/dj-02.jpg',
+  '/images/dj/dj-03.jpg',
+  '/images/dj/dj-04.jpg',
+];
+const FALLBACK_LOCAL = [
+  '/images/rave-editorial.jpg',
+  '/images/rave-editorial-alt.jpg',
+  '/images/rave-editorial-alt2.jpg',
+];
 const FALLBACK_REMOTE =
   'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1400&q=80';
 
+const ALL_CANDIDATES = [...DJ_CANDIDATES, ...FALLBACK_LOCAL, FALLBACK_REMOTE];
+
 export default function LandingEditorialVisual() {
-  const [imgSrc, setImgSrc] = useState('/images/rave-editorial.jpg');
+  const [idx, setIdx] = useState(0);
+
+  const imgSrc = ALL_CANDIDATES[idx] || FALLBACK_REMOTE;
 
   const handleImgError = () => {
-    if (imgSrc !== '/images/rave-editorial-alt.jpg') {
-      setImgSrc('/images/rave-editorial-alt.jpg');
-    } else if (imgSrc !== FALLBACK_REMOTE) {
-      setImgSrc(FALLBACK_REMOTE);
-    }
+    setIdx((i) => (i < ALL_CANDIDATES.length - 1 ? i + 1 : i));
   };
+
+  useEffect(() => {
+    if (!ROTATE_DJ) return;
+    if (idx >= DJ_CANDIDATES.length) return;
+    const t = setInterval(() => {
+      setIdx((i) => (i + 1) < DJ_CANDIDATES.length ? i + 1 : 0);
+    }, ROTATE_MS);
+    return () => clearInterval(t);
+  }, [idx]);
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#070707] text-neutral-950 dark:text-neutral-50 transition-colors">
@@ -26,6 +49,7 @@ export default function LandingEditorialVisual() {
       {/* ── BLOQUE PRINCIPAL: PORTADA EDITORIAL RAVE / TECHNO ── */}
       <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[440px] overflow-hidden bg-neutral-950">
         <img
+          key={imgSrc}
           src={imgSrc}
           onError={handleImgError}
           alt="Rave techno crowd el bonche"
