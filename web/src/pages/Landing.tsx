@@ -84,13 +84,15 @@ export default function Landing() {
           </Link>
         </div>
       
-      <section className="max-w-5xl mx-auto px-4 pb-16">
-        <LandingEditorialVisual />
-      </section>
+      
       </section>
 
       {/* MODULES GRID */}
-      <section className="py-24 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#020202] transition-colors">
+      
+      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <LandingEditorialVisual />
+      </section>
+<section className="py-24 border-t border-gray-200 dark:border-white/5 bg-gray-50 dark:bg-[#020202] transition-colors">
         <div className="max-w-7xl mx-auto px-6">
           <div className="mb-16 md:mb-24 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
             <h2 className="text-3xl md:text-5xl font-bold tracking-tight max-w-xl">Todo en una sola red. <br /><span className="text-gray-400 dark:text-gray-600">Nada en el medio.</span></h2>
