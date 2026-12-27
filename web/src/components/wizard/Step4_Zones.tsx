@@ -80,16 +80,16 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
     <div>
       <div className="mb-5">
         <h2 className="text-2xl font-bold mb-1">Zonas, niveles y tipos de entrada</h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-gray-600 dark:text-gray-400 text-sm">
           Define las zonas (VIP, Platea, Pista...) con su color, nivel y capacidad objetivo.
         </p>
       </div>
 
       {/* Quick preset */}
       {zones.length === 0 && (
-        <div className="mb-5 bg-[#0a0a0a] border border-[#222] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-5 bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-medium text-white">¿Empezar con zonas típicas?</div>
+            <div className="text-sm font-medium text-gray-900 dark:text-white">¿Empezar con zonas típicas?</div>
             <div className="text-xs text-gray-500">Crea 3-4 zonas base según el tipo de lugar. Puedes editarlas después.</div>
           </div>
           <button
@@ -105,7 +105,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
       {zones.length > 0 && (
         <div className="mb-6 space-y-2">
           <div className="flex justify-between items-center">
-            <span className="text-xs text-gray-400 uppercase tracking-wider">Zonas agregadas ({zones.length})</span>
+            <span className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wider">Zonas agregadas ({zones.length})</span>
             <button onClick={applySuggestions} className="text-xs text-blue-400 hover:text-blue-300">
               Restablecer sugeridas
             </button>
@@ -114,12 +114,12 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
             {zones.map((z) => {
               const meta = seatingMeta(z.seating_type);
               return (
-                <div key={z.id} className="bg-[#0a0a0a] border border-[#222] rounded-xl p-3 flex items-center gap-3">
+                <div key={z.id} className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-3 flex items-center gap-3">
                   <div className="w-5 h-5 rounded-full flex-shrink-0 border border-white/20" style={{ backgroundColor: z.color }} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-white text-sm truncate">{z.name}</span>
-                      <span className="text-[10px] px-2 py-0.5 bg-[#1a1a1a] border border-[#333] rounded text-gray-300">
+                      <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">{z.name}</span>
+                      <span className="text-[10px] px-2 py-0.5 bg-gray-100 dark:bg-[#1a1a1a] border border-gray-300 dark:border-[#333] rounded text-gray-700 dark:text-gray-300">
                         Nivel {z.level}
                       </span>
                       {z.capacity ? (
@@ -128,7 +128,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
                         </span>
                       ) : null}
                     </div>
-                    <div className="text-xs text-gray-400 mt-0.5">
+                    <div className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
                       {meta?.icon} {meta?.label} — {meta?.description}
                     </div>
                   </div>
@@ -147,25 +147,25 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
       )}
 
       {/* Add zone form */}
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-4 mb-6 space-y-4">
-        <div className="text-sm font-semibold text-white">+ Agregar nueva zona</div>
+      <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-4 mb-6 space-y-4">
+        <div className="text-sm font-semibold text-gray-900 dark:text-white">+ Agregar nueva zona</div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-gray-400 block mb-1">Nombre de la zona</label>
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Nombre de la zona</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej: Platea VIP, Upper Bowl, Pista..."
-              className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white text-sm"
+              className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-400 block mb-1">Nivel / piso</label>
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Nivel / piso</label>
             <select
               value={level}
               onChange={(e) => setLevel(Number(e.target.value))}
-              className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white text-sm"
+              className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm"
             >
               <option value={1}>Nivel 1 (Platea / Principal)</option>
               <option value={2}>Nivel 2 (Balcón / Upper)</option>
@@ -176,7 +176,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
         </div>
 
         <div>
-          <label className="text-xs text-gray-400 block mb-2">Tipo de asiento / modalidad</label>
+          <label className="text-xs text-gray-600 dark:text-gray-400 block mb-2">Tipo de asiento / modalidad</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {ZONE_SEATING_TYPES.map((opt) => (
               <button
@@ -186,10 +186,10 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
                 className={`text-left p-3 rounded-lg border transition ${
                   seatingType === opt.value
                     ? 'border-blue-500 bg-blue-900/20'
-                    : 'border-[#222] bg-black hover:border-[#444]'
+                    : 'border-gray-200 dark:border-[#222] bg-white dark:bg-black hover:border-gray-300 dark:hover:border-[#444]'
                 }`}
               >
-                <div className="text-sm font-medium text-white">{opt.icon} {opt.label}</div>
+                <div className="text-sm font-medium text-gray-900 dark:text-white">{opt.icon} {opt.label}</div>
                 <div className="text-xs text-gray-500">{opt.description}</div>
               </button>
             ))}
@@ -198,7 +198,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
           <div>
-            <label className="text-xs text-gray-400 block mb-2">Color de la zona / ticket</label>
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-2">Color de la zona / ticket</label>
             <div className="flex flex-wrap gap-2">
               {TICKET_COLORS.map((c) => (
                 <button
@@ -213,14 +213,14 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
             </div>
           </div>
           <div>
-            <label className="text-xs text-gray-400 block mb-1">Capacidad objetivo (opcional)</label>
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Capacidad objetivo (opcional)</label>
             <input
               type="number"
               value={capacity}
               onChange={(e) => setCapacity(e.target.value)}
               placeholder={`Ej: 200`}
               min={1}
-              className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white text-sm"
+              className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm"
             />
           </div>
         </div>
@@ -228,7 +228,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
         <button
           type="button"
           onClick={addZone}
-          className="w-full bg-[#1a1a1a] hover:bg-[#252525] border border-[#333] text-white font-medium py-2.5 rounded-lg text-sm"
+          className="w-full bg-gray-100 dark:bg-[#1a1a1a] hover:bg-[#252525] border border-gray-300 dark:border-[#333] text-gray-900 dark:text-white font-medium py-2.5 rounded-lg text-sm"
         >
           + Añadir zona a la lista
         </button>
@@ -241,7 +241,7 @@ export default function Step4_Zones({ eventKind, locationType, initialZones, onC
       )}
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">
+        <button onClick={onBack} className="bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] px-4 py-2 rounded-lg">
           ← Atrás
         </button>
         <button onClick={handleContinue} className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">

@@ -78,15 +78,15 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
     <div>
       <div className="mb-5">
         <h2 className="text-2xl font-bold mb-1">Filas y butacas por zona</h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-gray-600 dark:text-gray-400 text-sm">
           Configura cuántas filas y cuántas butacas por fila tiene cada zona.
         </p>
       </div>
 
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-3 mb-4 sticky top-0 z-10">
+      <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-3 mb-4 sticky top-0 z-10">
         <div className="flex justify-between items-center">
           <div>
-            <span className="text-sm text-gray-400">Capacidad total configurada</span>
+            <span className="text-sm text-gray-600 dark:text-gray-400">Capacidad total configurada</span>
             {capacityReport && (
               <div className={`text-[11px] mt-0.5 ${capacityReport.fits ? 'text-emerald-400' : 'text-red-400'}`}>
                 {capacityReport.fits
@@ -116,10 +116,10 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
           const zoneTotal = r.row_count * r.seats_per_row;
           const over = zone.capacity ? zoneTotal - zone.capacity : 0;
           return (
-            <div key={zone.id} className="bg-[#0a0a0a] border border-[#222] rounded-xl p-4">
+            <div key={zone.id} className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-4">
               <div className="flex items-center gap-2 mb-3">
                 <div className="w-4 h-4 rounded-full" style={{ backgroundColor: zone.color }} />
-                <span className="font-semibold text-white">{zone.name}</span>
+                <span className="font-semibold text-gray-900 dark:text-white">{zone.name}</span>
                 {zone.capacity && (
                   <span className="text-xs text-gray-500">objetivo: {zone.capacity}</span>
                 )}
@@ -127,7 +127,7 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-xs text-gray-400 block mb-1"># Filas</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1"># Filas</label>
                   <input
                     type="number"
                     min={1}
@@ -136,11 +136,11 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
                     onChange={(e) =>
                       update(zone.id, { row_count: Math.max(1, parseInt(e.target.value, 10) || 1) })
                     }
-                    className="w-full bg-black border border-[#333] rounded-lg px-2 py-1.5 text-white text-sm"
+                    className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-2 py-1.5 text-gray-900 dark:text-white text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400 block mb-1"># Butacas/fila</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1"># Butacas/fila</label>
                   <input
                     type="number"
                     min={1}
@@ -149,26 +149,26 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
                     onChange={(e) =>
                       update(zone.id, { seats_per_row: Math.max(1, parseInt(e.target.value, 10) || 1) })
                     }
-                    className="w-full bg-black border border-[#333] rounded-lg px-2 py-1.5 text-white text-sm"
+                    className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-2 py-1.5 text-gray-900 dark:text-white text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400 block mb-1">Inicio</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Inicio</label>
                   <select
                     value={r.start_label}
                     onChange={(e) => update(zone.id, { start_label: e.target.value })}
-                    className="w-full bg-black border border-[#333] rounded-lg px-2 py-1.5 text-white text-sm"
+                    className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-2 py-1.5 text-gray-900 dark:text-white text-sm"
                   >
                     <option value="A">A, B, C…</option>
                     <option value="1">1, 2, 3…</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400 block mb-1">Dirección</label>
+                  <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Dirección</label>
                   <select
                     value={r.direction}
                     onChange={(e) => update(zone.id, { direction: e.target.value as 'ltr' | 'rtl' })}
-                    className="w-full bg-black border border-[#333] rounded-lg px-2 py-1.5 text-white text-sm"
+                    className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-2 py-1.5 text-gray-900 dark:text-white text-sm"
                   >
                     <option value="ltr">Izq → Der</option>
                     <option value="rtl">Der → Izq</option>
@@ -177,7 +177,7 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
               </div>
 
               <div className="mt-3 text-xs text-gray-500">
-                Capacidad de esta zona: <span className="text-white font-semibold">{zoneTotal}</span> asientos
+                Capacidad de esta zona: <span className="text-gray-900 dark:text-white font-semibold">{zoneTotal}</span> asientos
                 {over > 0 && (
                   <span className="text-red-400 ml-2">⚠ excede objetivo en {over}</span>
                 )}
@@ -188,7 +188,7 @@ export default function Step6_Rows({ zones, curves, initialRows, onComplete, onB
       </div>
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">
+        <button onClick={onBack} className="bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] px-4 py-2 rounded-lg">
           ← Atrás
         </button>
         <button onClick={handleContinue} className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">

@@ -100,16 +100,16 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
         <h2 className="text-2xl font-bold mb-2">
           {kind === 'sports' ? '¿Qué cancha se usará?' : '¿Dónde estará el escenario?'}
         </h2>
-        <p className="text-gray-400 text-sm">Tipo de evento, ubicación del escenario o tipo de cancha.</p>
+        <p className="text-gray-600 dark:text-gray-400 text-sm">Tipo de evento, ubicación del escenario o tipo de cancha.</p>
       </div>
 
       <div className="flex gap-2 mb-6">
-        <button onClick={() => setKind('cultural')} className={`flex-1 py-3 px-4 rounded-lg border-2 transition text-left ${kind === 'cultural' ? 'border-blue-500 bg-blue-900/20' : 'border-[#222] bg-[#0a0a0a]'}`}>
+        <button onClick={() => setKind('cultural')} className={`flex-1 py-3 px-4 rounded-lg border-2 transition text-left ${kind === 'cultural' ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222] bg-white dark:bg-[#0a0a0a]'}`}>
           <div className="text-xl mb-1">🎭</div>
           <div className="font-semibold">Cultural</div>
           <div className="text-xs text-gray-500">Concierto, teatro, danza</div>
         </button>
-        <button onClick={() => setKind('sports')} className={`flex-1 py-3 px-4 rounded-lg border-2 transition text-left ${kind === 'sports' ? 'border-blue-500 bg-blue-900/20' : 'border-[#222] bg-[#0a0a0a]'}`}>
+        <button onClick={() => setKind('sports')} className={`flex-1 py-3 px-4 rounded-lg border-2 transition text-left ${kind === 'sports' ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222] bg-white dark:bg-[#0a0a0a]'}`}>
           <div className="text-xl mb-1">⚽</div>
           <div className="font-semibold">Deportivo</div>
           <div className="text-xs text-gray-500">Fútbol, basket, etc.</div>
@@ -119,10 +119,10 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
       {kind === 'cultural' ? (
         <>
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">Posición del escenario</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Posición del escenario</div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {STAGE_POSITIONS.map(opt => (
-                <button key={opt.slug} onClick={() => setPosition(opt.slug)} className={`bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${position === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'}`}>
+                <button key={opt.slug} onClick={() => setPosition(opt.slug)} className={`bg-white dark:bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${position === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'}`}>
                   <div className="text-2xl mb-1">{opt.icon}</div>
                   <div className="font-semibold text-sm">{opt.label}</div>
                   <div className="text-xs text-gray-500">{opt.description}</div>
@@ -132,10 +132,10 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
           </div>
 
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">Estilo de escenario</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Estilo de escenario</div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {stageStyleOptions.map(opt => (
-                <button key={opt.slug} onClick={() => setStyle(opt.slug)} className={`bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${style === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'}`}>
+                <button key={opt.slug} onClick={() => setStyle(opt.slug)} className={`bg-white dark:bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${style === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'}`}>
                   <div className="font-semibold text-sm">{opt.label}</div>
                   {(opt as any).description && <div className="text-xs text-gray-500">{(opt as any).description}</div>}
                 </button>
@@ -144,10 +144,10 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
           </div>
 
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">¿Hacia dónde se orienta el escenario?</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">¿Hacia dónde se orienta el escenario?</div>
             <div className="grid grid-cols-4 gap-2">
               {STAGE_ORIENTATIONS.map(opt => (
-                <button key={opt.slug} onClick={() => setOrientation(opt.slug)} className={`bg-[#0a0a0a] border rounded-lg p-3 text-center transition ${orientation === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'}`}>
+                <button key={opt.slug} onClick={() => setOrientation(opt.slug)} className={`bg-white dark:bg-[#0a0a0a] border rounded-lg p-3 text-center transition ${orientation === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'}`}>
                   <div className="text-2xl">{opt.arrow}</div>
                   <div className="text-sm font-semibold">{opt.label}</div>
                 </button>
@@ -156,19 +156,19 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
           </div>
 
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">Dimensiones del escenario (metros)</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Dimensiones del escenario (metros)</div>
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-xs text-gray-500 block mb-1">Ancho</label>
-                <input type="number" value={widthM} onChange={(e) => setWidthM(parseFloat(e.target.value) || 0)} className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white" min={3} max={100} />
+                <input type="number" value={widthM} onChange={(e) => setWidthM(parseFloat(e.target.value) || 0)} className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white" min={3} max={100} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 block mb-1">Profundidad</label>
-                <input type="number" value={depthM} onChange={(e) => setDepthM(parseFloat(e.target.value) || 0)} className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white" min={3} max={50} />
+                <input type="number" value={depthM} onChange={(e) => setDepthM(parseFloat(e.target.value) || 0)} className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white" min={3} max={50} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 block mb-1">Altura</label>
-                <input type="number" value={heightM} onChange={(e) => setHeightM(parseFloat(e.target.value) || 0)} className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white" min={2} max={30} />
+                <input type="number" value={heightM} onChange={(e) => setHeightM(parseFloat(e.target.value) || 0)} className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white" min={2} max={30} />
               </div>
             </div>
           </div>
@@ -176,10 +176,10 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
       ) : (
         <>
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">Tipo de cancha</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Tipo de cancha</div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {sportsOptions.map(opt => (
-                <button key={opt.slug} onClick={() => handleSportsField(opt.slug)} className={`bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${subtype === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'}`}>
+                <button key={opt.slug} onClick={() => handleSportsField(opt.slug)} className={`bg-white dark:bg-[#0a0a0a] border rounded-lg p-3 text-left transition ${subtype === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'}`}>
                   <div className="font-semibold text-sm">{opt.label}</div>
                   {FIELD_DIMENSIONS[opt.slug] && (
                     <div className="text-xs text-gray-500">{FIELD_DIMENSIONS[opt.slug].width_m}×{FIELD_DIMENSIONS[opt.slug].length_m}m</div>
@@ -190,18 +190,18 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
           </div>
 
           <div className="mb-6">
-            <div className="text-sm text-gray-400 mb-2">
+            <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
               Dimensiones de la cancha (metros)
               {FIELD_DIMENSIONS[subtype] && <span className="text-gray-600 ml-2">— {FIELD_DIMENSIONS[subtype].description}</span>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-gray-500 block mb-1">Ancho</label>
-                <input type="number" value={widthM} onChange={(e) => setWidthM(parseFloat(e.target.value) || 0)} className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white" min={3} max={200} />
+                <input type="number" value={widthM} onChange={(e) => setWidthM(parseFloat(e.target.value) || 0)} className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white" min={3} max={200} />
               </div>
               <div>
                 <label className="text-xs text-gray-500 block mb-1">Largo</label>
-                <input type="number" value={depthM} onChange={(e) => setDepthM(parseFloat(e.target.value) || 0)} className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white" min={3} max={200} />
+                <input type="number" value={depthM} onChange={(e) => setDepthM(parseFloat(e.target.value) || 0)} className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white" min={3} max={200} />
               </div>
             </div>
           </div>
@@ -209,7 +209,7 @@ export default function Step3_StageOrField({ locationType, initialKind, initialS
       )}
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
+        <button onClick={onBack} className="bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
         <button onClick={handleSubmit} className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">
           Continuar →
         </button>

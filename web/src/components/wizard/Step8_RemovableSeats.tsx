@@ -45,7 +45,7 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
     <div>
       <div className="mb-5">
         <h2 className="text-2xl font-bold mb-1">Asientos removibles cerca del escenario</h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-gray-600 dark:text-gray-400 text-sm">
           Sillas, pit o mesas VIP que van pegadas al escenario/cancha. Casi siempre son removibles.
           Si no pondrás nada cerca del stage, simplemente continúa.
         </p>
@@ -60,20 +60,20 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
       {seats.length > 0 && (
         <div className="mb-5">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-xs text-gray-400 uppercase tracking-wider">Grupos ({seats.length})</span>
-            <span className="text-xs text-gray-400">
-              Total: <span className="text-white font-semibold">{totalSeats}</span> asientos
+            <span className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wider">Grupos ({seats.length})</span>
+            <span className="text-xs text-gray-600 dark:text-gray-400">
+              Total: <span className="text-gray-900 dark:text-white font-semibold">{totalSeats}</span> asientos
             </span>
           </div>
           <div className="grid gap-2">
             {seats.map((s, i) => {
               const m = meta(s.type);
               return (
-                <div key={i} className="bg-[#0a0a0a] border border-[#222] rounded-lg p-3 flex items-center gap-3">
+                <div key={i} className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-lg p-3 flex items-center gap-3">
                   <div className="text-2xl">{m?.icon}</div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-white">{m?.label}</div>
-                    <div className="text-xs text-gray-400">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-white">{m?.label}</div>
+                    <div className="text-xs text-gray-600 dark:text-gray-400">
                       {s.rows} filas × {s.seats_per_row} = {s.rows * s.seats_per_row}
                       {s.removable && (
                         <span className="ml-2 text-xs px-1.5 py-0.5 bg-yellow-900/40 border border-yellow-700/50 rounded text-yellow-300">
@@ -90,11 +90,11 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
         </div>
       )}
 
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-4 mb-6 space-y-4">
-        <div className="text-sm font-semibold text-white">+ Agregar grupo</div>
+      <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-4 mb-6 space-y-4">
+        <div className="text-sm font-semibold text-gray-900 dark:text-white">+ Agregar grupo</div>
 
         <div>
-          <label className="text-xs text-gray-400 block mb-2">Tipo</label>
+          <label className="text-xs text-gray-600 dark:text-gray-400 block mb-2">Tipo</label>
           <div className="grid grid-cols-2 gap-2">
             {STAGE_SEAT_TYPES.map((t) => (
               <button
@@ -104,11 +104,11 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
                 className={`text-left p-3 rounded-lg border transition ${
                   type === t.value
                     ? 'border-blue-500 bg-blue-900/20'
-                    : 'border-[#222] bg-black hover:border-[#444]'
+                    : 'border-gray-200 dark:border-[#222] bg-white dark:bg-black hover:border-gray-300 dark:hover:border-[#444]'
                 }`}
               >
                 <div className="text-xl mb-1">{t.icon}</div>
-                <div className="text-sm font-medium text-white">{t.label}</div>
+                <div className="text-sm font-medium text-gray-900 dark:text-white">{t.label}</div>
                 <div className="text-xs text-gray-500">{t.description}</div>
               </button>
             ))}
@@ -117,23 +117,23 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-gray-400 block mb-1"># Filas</label>
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1"># Filas</label>
             <input
               type="number" min={1} max={50}
               value={rows}
               onChange={(e) => setRows(e.target.value)}
-              className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white text-sm"
+              className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-400 block mb-1">
+            <label className="text-xs text-gray-600 dark:text-gray-400 block mb-1">
               {type === 'vip_tables' ? 'Mesas/fila' : type === 'standing' ? 'Cupos/fila' : 'Asientos/fila'}
             </label>
             <input
               type="number" min={1} max={200}
               value={seatsPerRow}
               onChange={(e) => setSeatsPerRow(e.target.value)}
-              className="w-full bg-black border border-[#333] rounded-lg px-3 py-2 text-white text-sm"
+              className="w-full bg-white dark:bg-black border border-gray-300 dark:border-[#333] rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm"
             />
           </div>
         </div>
@@ -146,7 +146,7 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
             onChange={(e) => setRemovable(e.target.checked)}
             className="w-4 h-4"
           />
-          <label htmlFor="removable" className="text-sm text-gray-300">
+          <label htmlFor="removable" className="text-sm text-gray-700 dark:text-gray-300">
             Son removibles (se pueden retirar)
           </label>
         </div>
@@ -154,7 +154,7 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
         <button
           type="button"
           onClick={add}
-          className="w-full bg-[#1a1a1a] hover:bg-[#252525] border border-[#333] text-white font-medium py-2.5 rounded-lg text-sm"
+          className="w-full bg-gray-100 dark:bg-[#1a1a1a] hover:bg-[#252525] border border-gray-300 dark:border-[#333] text-gray-900 dark:text-white font-medium py-2.5 rounded-lg text-sm"
         >
           + Añadir grupo
         </button>
@@ -163,7 +163,7 @@ export default function Step8_RemovableSeats({ eventKind, initialStageSeats, onC
       </div>
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
+        <button onClick={onBack} className="bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
         <button onClick={() => onComplete({ stage_seats: seats })} className="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-medium">
           Continuar →
         </button>

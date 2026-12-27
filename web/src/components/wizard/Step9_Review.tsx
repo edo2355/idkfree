@@ -46,7 +46,7 @@ export default function Step9_Review({ data, layoutId, eventName, onBack, onComp
     <div>
       <div className="mb-5">
         <h2 className="text-2xl font-bold mb-1">Revisión final</h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-gray-600 dark:text-gray-400 text-sm">
           Verifica la configuración. Al confirmar generamos el mapa y abrimos el editor visual.
         </p>
       </div>
@@ -114,7 +114,7 @@ export default function Step9_Review({ data, layoutId, eventName, onBack, onComp
       )}
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
+        <button onClick={onBack} className="bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] px-4 py-2 rounded-lg">← Atrás</button>
         <button
           onClick={handleConfirm}
           disabled={loading || zones.length === 0}
@@ -130,13 +130,13 @@ export default function Step9_Review({ data, layoutId, eventName, onBack, onComp
 function ReviewCard({ title, items }: { title: string; items: [string, string | undefined][] }) {
   if (items.length === 0) return null;
   return (
-    <div className="bg-[#0a0a0a] border border-[#222] rounded-xl p-4">
-      <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">{title}</div>
+    <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-xl p-4">
+      <div className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2">{title}</div>
       <div className="space-y-1">
         {items.map(([k, v], i) => (
           <div key={i} className="flex justify-between text-sm gap-3">
-            <span className="text-gray-300 truncate">{k}</span>
-            <span className="text-white font-mono truncate">{v || '—'}</span>
+            <span className="text-gray-700 dark:text-gray-300 truncate">{k}</span>
+            <span className="text-gray-900 dark:text-white font-mono truncate">{v || '—'}</span>
           </div>
         ))}
       </div>

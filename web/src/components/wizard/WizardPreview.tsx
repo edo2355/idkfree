@@ -319,11 +319,11 @@ export default function WizardPreview({ data, step }: Props) {
         <span className="text-[10px] uppercase tracking-widest text-gray-500">Vista previa en vivo</span>
         <div className="flex items-center gap-1">
           <button onClick={() => setShowGrid(!showGrid)}
-            className={`text-[10px] px-2 py-0.5 rounded border transition ${showGrid ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-[#0a0a0a] border-[#222] text-gray-500'}`}>⊞ grid</button>
+            className={`text-[10px] px-2 py-0.5 rounded border transition ${showGrid ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-white dark:bg-[#0a0a0a] border-gray-200 dark:border-[#222] text-gray-500'}`}>⊞ grid</button>
           <button onClick={() => setShowLabels(!showLabels)}
-            className={`text-[10px] px-2 py-0.5 rounded border transition ${showLabels ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-[#0a0a0a] border-[#222] text-gray-500'}`}>🏷 labels</button>
+            className={`text-[10px] px-2 py-0.5 rounded border transition ${showLabels ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-white dark:bg-[#0a0a0a] border-gray-200 dark:border-[#222] text-gray-500'}`}>🏷 labels</button>
           <button onClick={() => setShowSeats(!showSeats)}
-            className={`text-[10px] px-2 py-0.5 rounded border transition ${showSeats ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-[#0a0a0a] border-[#222] text-gray-500'}`}>◉ asientos</button>
+            className={`text-[10px] px-2 py-0.5 rounded border transition ${showSeats ? 'bg-blue-900/40 border-blue-700 text-blue-200' : 'bg-white dark:bg-[#0a0a0a] border-gray-200 dark:border-[#222] text-gray-500'}`}>◉ asientos</button>
         </div>
       </div>
 
