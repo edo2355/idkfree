@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Shield, CreditCard, Ticket, Code, X, Sun, Moon } from 'lucide-react';
 import { useThemeStore } from '../stores/themeStore';
+import LandingEditorialVisual from '../components/LandingEditorialVisual';
 
 interface ModalContent {
   title: string;
@@ -82,6 +83,10 @@ export default function Landing() {
             <div className="absolute inset-0 bg-brand-blue translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out z-0"></div>
           </Link>
         </div>
+      
+      <section className="max-w-5xl mx-auto px-4 pb-16">
+        <LandingEditorialVisual />
+      </section>
       </section>
 
       {/* MODULES GRID */}
