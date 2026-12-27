@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { VenueDesigner } from 'venuekit/react';
+import VenueSection from './VenueSection';
 import type { PlaceTypeOption } from 'venuekit';
 import { WizardData, API_BASE } from '../../data/venuePresets';
 import { wizardToLayout } from '../../data/wizardToLayout';
@@ -43,6 +44,8 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [view, setView] = useState<'plan' | 'section'>('plan');
+  const [showCirculation, setShowCirculation] = useState(false);
 
   const placeTypes: PlaceTypeOption[] = useMemo(() => {
     return (data.zones || []).map((z) => ({
@@ -99,16 +102,41 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
         </div>
       </div>
 
-      <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={{ height: '72vh', minHeight: 420 }}>
-        <div className="w-full h-full">
-          <VenueDesigner
-            layout={layout}
-            theme={theme}
-            placeTypes={placeTypes}
-            onChange={(next: any) => setLayout(next)}
-          />
+      <div className="flex items-center gap-2">
+          <div className={`inline-flex p-0.5 rounded-lg ${theme === 'dark' ? 'bg-[#1a1a1f]' : 'bg-gray-100'}`}>
+            <button
+              onClick={() => setView('plan')}
+              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${view === 'plan' ? (theme === 'dark' ? 'bg-white text-black' : 'bg-white text-gray-900 shadow-sm') : (theme === 'dark' ? 'text-gray-400' : 'text-gray-600')}`}
+            >Planta</button>
+            <button
+              onClick={() => setView('section')}
+              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${view === 'section' ? (theme === 'dark' ? 'bg-white text-black' : 'bg-white text-gray-900 shadow-sm') : (theme === 'dark' ? 'text-gray-400' : 'text-gray-600')}`}
+            >Corte</button>
+          </div>
+          {view === 'section' && (
+            <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+              <input type="checkbox" checked={showCirculation} onChange={(e) => setShowCirculation(e.target.checked)} className="accent-blue-600" />
+              Circulación
+            </label>
+          )}
         </div>
-      </div>
+
+        {view === 'plan' ? (
+          <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={{ height: '72vh', minHeight: 420 }}>
+            <div className="w-full h-full">
+              <VenueDesigner
+                layout={layout}
+                theme={theme}
+                placeTypes={placeTypes}
+                onChange={(next: any) => setLayout(next)}
+              />
+            </div>
+          </div>
+        ) : (
+          <div style={{ height: '72vh', minHeight: 420 }} className="overflow-auto">
+            <VenueSection layout={layout} theme={theme} height={420} showCirculation={showCirculation} />
+          </div>
+        )}
 
       {msg && <div className="text-sm text-green-400">{msg}</div>}
       {err && <div className="text-sm text-red-400">{err}</div>}
