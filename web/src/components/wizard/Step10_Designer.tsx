@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { VenueDesigner } from 'venuekit/react';
 import type { PlaceTypeOption } from 'venuekit';
 import { WizardData, API_BASE } from '../../data/venuePresets';
@@ -16,6 +16,29 @@ interface Props {
 export default function Step10_Designer({ data, layoutId, eventName, initialLayout, onBack }: Props) {
   const token = useAuthStore((s) => s.token);
   const [layout, setLayout] = useState<any>(() => initialLayout || wizardToLayout(data, eventName || 'Mi recinto'));
+  // ── Tema (claro/oscuro) sincronizado con la app ──
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    if (document.documentElement.getAttribute('data-theme') === 'dark') return 'dark';
+    if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    return 'light';
+  });
+  useEffect(() => {
+    const detect = () => {
+      const isDark = document.documentElement.classList.contains('dark')
+        || document.documentElement.getAttribute('data-theme') === 'dark'
+        || window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(isDark ? 'dark' : 'light');
+    };
+    detect();
+    const obs = new MutationObserver(detect);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', detect);
+    return () => { obs.disconnect(); mq.removeEventListener('change', detect); };
+  }, []);
+
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -61,24 +84,25 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold mb-1">Editor visual del recinto</h2>
-          <p className="text-gray-400 text-sm">
+          <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
             Arrastra, ajusta y edita el mapa generado. Puedes volver atrás para cambiar parámetros.
           </p>
         </div>
         <div className="flex gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded-lg bg-[#0a0a0a] border border-[#222] text-gray-300">
+          <span className={`px-2.5 py-1 rounded-lg border ${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222] text-gray-300' : 'bg-gray-100 border-gray-200 text-gray-700'}`}>
             {widthM}m × {heightM}m
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-[#0a0a0a] border border-[#222] text-gray-300">
+          <span className={`px-2.5 py-1 rounded-lg border ${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222] text-gray-300' : 'bg-gray-100 border-gray-200 text-gray-700'}`}>
             {totalElements} elementos
           </span>
         </div>
       </div>
 
-      <div className="bg-[#0a0a0a] border border-[#222] rounded-xl overflow-hidden relative" style={{ height: '72vh', minHeight: 420 }}>
-        <div className="w-full h-full venuekit-dark-host">
+      <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={{ height: '72vh', minHeight: 420 }}>
+        <div className="w-full h-full">
           <VenueDesigner
             layout={layout}
+            theme={theme}
             placeTypes={placeTypes}
             onChange={(next: any) => setLayout(next)}
           />
@@ -89,7 +113,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
       {err && <div className="text-sm text-red-400">{err}</div>}
 
       <div className="flex gap-2">
-        <button onClick={onBack} className="bg-[#222] hover:bg-[#333] px-4 py-2.5 rounded-lg text-sm font-medium">
+        <button onClick={onBack} className={`${theme === 'dark' ? 'bg-[#222] hover:bg-[#333] text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-800'} px-4 py-2.5 rounded-lg text-sm font-medium`}>
           ← Volver a revisión
         </button>
         <button
