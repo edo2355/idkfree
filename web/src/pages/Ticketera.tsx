@@ -77,9 +77,9 @@ export default function Ticketera() {
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center border-b border-[#1a1a1a] pb-4">
+      <div className="flex justify-between items-center border-b border-gray-200 dark:border-[#1a1a1a] pb-4">
         <div>
-          <h1 className="text-3xl font-bold text-white font-mono flex items-center gap-3">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white font-mono flex items-center gap-3">
             <Calendar size={28} className="text-brand-blue" /> TICKETERA
           </h1>
           <p className="text-gray-500 text-sm mt-1">Gestiona tus eventos y venta de entradas.</p>
@@ -99,13 +99,13 @@ export default function Ticketera() {
       )}
 
       {loading && (
-        <div className="text-center py-20 text-gray-400 flex items-center justify-center gap-2">
+        <div className="text-center py-20 text-gray-600 dark:text-gray-400 flex items-center justify-center gap-2">
           <Loader2 size={20} className="animate-spin" /> Cargando eventos...
         </div>
       )}
 
       {!loading && events.length === 0 && !error && (
-        <div className="text-center py-20 text-gray-500 font-mono border border-dashed border-[#333] rounded-xl">
+        <div className="text-center py-20 text-gray-500 font-mono border border-dashed border-gray-300 dark:border-[#333] rounded-xl">
           No tienes eventos creados aún.
         </div>
       )}
@@ -113,20 +113,20 @@ export default function Ticketera() {
       {!loading && events.length > 0 && (
         <div className="grid gap-3">
           {events.map((ev) => (
-            <div key={ev.id} className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-4 hover:border-brand-blue transition-colors">
+            <div key={ev.id} className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#1a1a1a] rounded-xl p-4 hover:border-brand-blue transition-colors">
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-white font-bold text-lg">{ev.name}</h3>
+                    <h3 className="text-gray-900 dark:text-white font-bold text-lg">{ev.name}</h3>
                     <span className={`text-xs px-2 py-0.5 rounded ${
                       ev.status === 'published' ? 'bg-green-900 text-green-300' :
                       ev.status === 'draft' ? 'bg-yellow-900 text-yellow-300' :
-                      'bg-gray-800 text-gray-400'
+                      'bg-gray-800 text-gray-600 dark:text-gray-400'
                     }`}>
                       {ev.status || 'draft'}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-4 text-sm text-gray-400">
+                  <div className="flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
                     <span className="flex items-center gap-1">
                       <Clock size={14} /> {formatDate(ev.event_date)}
                     </span>

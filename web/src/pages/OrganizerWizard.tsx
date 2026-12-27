@@ -96,10 +96,10 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center">
+      <div className="min-h-screen bg-white dark:bg-[#050505] text-gray-900 dark:text-white flex items-center justify-center">
         <div className="text-center">
           <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-400">Preparando tu editor de recinto...</p>
+          <p className="text-gray-600 dark:text-gray-400">Preparando tu editor de recinto...</p>
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#050505] text-white flex items-center justify-center p-6">
+      <div className="min-h-screen bg-white dark:bg-[#050505] text-gray-900 dark:text-white flex items-center justify-center p-6">
         <div className="max-w-md bg-red-900/30 border border-red-700 rounded-xl p-6">
           <p className="text-red-300 mb-4">{error}</p>
           <button onClick={() => navigate('/dashboard')} className="bg-white text-black px-4 py-2 rounded-lg font-medium">
@@ -119,9 +119,9 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
+    <div className="min-h-screen bg-white dark:bg-[#050505] text-gray-900 dark:text-white">
       {/* Header */}
-      <div className="border-b border-[#1a1a1a] p-4 md:p-6">
+      <div className="border-b border-gray-200 dark:border-[#1a1a1a] p-4 md:p-6">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
           <div>
             <h1 className="text-lg md:text-xl font-bold">El Bonche · Organiza tu recinto</h1>
@@ -134,7 +134,7 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
         <div className="max-w-5xl mx-auto mt-4">
           <div className="flex gap-1 mb-2">
             {STEP_LABELS.map((_, i) => (
-              <div key={i} className={`flex-1 h-1 rounded ${i <= step ? 'bg-blue-500' : 'bg-[#222]'}`} />
+              <div key={i} className={`flex-1 h-1 rounded ${i <= step ? 'bg-blue-500' : 'bg-gray-100 dark:bg-[#222]'}`} />
             ))}
           </div>
           <div className="flex justify-between text-xs text-gray-500">
@@ -247,7 +247,7 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
           />
         )}
         {step === 10 && layoutId && (
-          <Suspense fallback={<div className="text-center py-12 text-gray-400">Cargando editor visual...</div>}>
+          <Suspense fallback={<div className="text-center py-12 text-gray-600 dark:text-gray-400">Cargando editor visual...</div>}>
             <Step10_Designer
               data={data}
               layoutId={layoutId}
@@ -267,12 +267,12 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
 // ============================================================
 function Step0_Tutorial({ onYes, onSkip }: { onYes: () => void; onSkip: () => void }) {
   return (
-    <div className="bg-[#0a0a0a] border border-[#222] rounded-2xl p-8 max-w-2xl mx-auto">
+    <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-[#222] rounded-2xl p-8 max-w-2xl mx-auto">
       <div className="text-center mb-6">
         <div className="text-5xl mb-4">🎉</div>
         <h2 className="text-2xl font-bold mb-2">¡Tu evento está listo!</h2>
-        <p className="text-gray-400">
-          ¿Te ayudamos a organizar tu <span className="text-white font-semibold">evento</span> o <span className="text-white font-semibold">bonche</span>?
+        <p className="text-gray-600 dark:text-gray-400">
+          ¿Te ayudamos a organizar tu <span className="text-gray-900 dark:text-white font-semibold">evento</span> o <span className="text-gray-900 dark:text-white font-semibold">bonche</span>?
         </p>
       </div>
       <p className="text-sm text-gray-500 text-center mb-8">
@@ -288,7 +288,7 @@ function Step0_Tutorial({ onYes, onSkip }: { onYes: () => void; onSkip: () => vo
         </button>
         <button
           onClick={onSkip}
-          className="flex-1 bg-[#222] hover:bg-[#333] py-3 px-6 rounded-lg text-gray-300"
+          className="flex-1 bg-gray-100 dark:bg-[#222] hover:bg-gray-200 dark:hover:bg-[#333] py-3 px-6 rounded-lg text-gray-700 dark:text-gray-300"
         >
           No, ir directo al editor
         </button>
@@ -324,23 +324,23 @@ function Step1_Location({ value, onPick, onBack }: {
     <div>
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2">¿Dónde harás tu evento o bonche?</h2>
-        <p className="text-gray-400 text-sm">Elige el tipo de lugar. Puedes cambiarlo después.</p>
+        <p className="text-gray-600 dark:text-gray-400 text-sm">Elige el tipo de lugar. Puedes cambiarlo después.</p>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
         {options.map((opt) => (
           <button
             key={opt.slug}
             onClick={() => onPick(opt.slug)}
-            className={`bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
-              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'
+            className={`bg-white dark:bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
+              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'
             }`}
           >
             <div className="text-3xl mb-2">{opt.icon}</div>
-            <div className="font-semibold text-white">{opt.label}</div>
+            <div className="font-semibold text-gray-900 dark:text-white">{opt.label}</div>
           </button>
         ))}
       </div>
-      <button onClick={onBack} className="text-gray-400 hover:text-white text-sm">
+      <button onClick={onBack} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm">
         ← Atrás
       </button>
     </div>
@@ -360,7 +360,7 @@ function Step2_Container({ locationType, value, onPick, onBack }: {
     <div>
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2">¿Qué forma tiene el recinto?</h2>
-        <p className="text-gray-400 text-sm">
+        <p className="text-gray-600 dark:text-gray-400 text-sm">
           La forma exterior del lugar ({locationType || 'recinto'}). No la organización interna de los asientos.
         </p>
       </div>
@@ -369,17 +369,17 @@ function Step2_Container({ locationType, value, onPick, onBack }: {
           <button
             key={opt.slug}
             onClick={() => onPick(opt.slug)}
-            className={`bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
-              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-[#222]'
+            className={`bg-white dark:bg-[#0a0a0a] border rounded-xl p-4 text-left transition-all hover:border-blue-500 ${
+              value === opt.slug ? 'border-blue-500 bg-blue-900/20' : 'border-gray-200 dark:border-[#222]'
             }`}
           >
             <div className="text-3xl mb-2">{opt.icon}</div>
-            <div className="font-semibold text-white mb-1">{opt.label}</div>
+            <div className="font-semibold text-gray-900 dark:text-white mb-1">{opt.label}</div>
             <div className="text-xs text-gray-500">{opt.description}</div>
           </button>
         ))}
       </div>
-      <button onClick={onBack} className="text-gray-400 hover:text-white text-sm">
+      <button onClick={onBack} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm">
         ← Atrás
       </button>
     </div>
