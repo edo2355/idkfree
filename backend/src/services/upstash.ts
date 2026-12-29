@@ -31,4 +31,10 @@ export const redis = {
   incr: (k: string) => cmd('INCR', k),
   decr: (k: string) => cmd('DECR', k),
   expire: (k: string, sec: number) => cmd('EXPIRE', k, sec),
+  zadd: (k: string, score: number, member: string) => cmd('ZADD', k, score, member),
+  zrem: (k: string, ...members: string[]) => cmd('ZREM', k, ...members),
+  zrange: (k: string, start: number, stop: number) => cmd('ZRANGE', k, start, stop),
+  zrangeByScore: (k: string, min: number | string, max: number | string) => cmd('ZRANGEBYSCORE', k, min, max),
+  eval: (script: string, keys: string[], args: (string | number)[]) =>
+    cmd('EVAL', script, keys.length, ...keys, ...args),
 };

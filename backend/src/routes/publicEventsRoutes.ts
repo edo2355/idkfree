@@ -3,6 +3,7 @@ import { query } from '../db/pool.js';
 import { redis } from '../services/upstash.js';
 import { signQr } from '../services/qr.js';
 import { audit } from '../services/audit.js';
+import { reserveHold, releaseHold, getActiveHolds } from '../services/holds.js';
 import { createInvoice } from '../services/qvapayService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { randomUUID } from 'crypto';
@@ -93,8 +94,9 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       );
       if (ttRes.rows.length === 0) return reply.code(404).send({ error: 'Tipo no disponible' });
       const tt: any = ttRes.rows[0];
-      const avail = tt.capacity - tt.sold;
-      if (quantity > avail) return reply.code(400).send({ error: `Solo ${avail} disponibles` });
+      const _held = await getActiveHolds(ticket_type_id);
+      const avail = Math.max(0, tt.capacity - tt.sold - _held);
+      if (quantity > avail) return reply.code(400).send({ error: `Solo ${avail} disponibles`, active_holds: _held });
       if (quantity > (tt.max_per_order || 10)) return reply.code(400).send({ error: `Máximo ${tt.max_per_order}` });
 
       const ev = await query(
@@ -105,6 +107,17 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       const e: any = ev.rows[0];
       const total = Number(tt.price) * Number(quantity);
       const orderId = randomUUID();
+
+      const _capacityRemaining = Math.max(0, tt.capacity - tt.sold);
+      const _hold = await reserveHold(ticket_type_id, orderId, Number(quantity), _capacityRemaining);
+      if (!_hold.ok) {
+        return reply.code(409).send({
+          error: 'no_availability',
+          message: `No hay suficientes cupos (${_hold.activeQty} en proceso de pago). Intenta de nuevo.`,
+          active_holds: _hold.activeQty,
+          capacity_remaining: _hold.capacityRemaining,
+        });
+      }
 
       await query(
         `INSERT INTO orders (id, buyer_id, seller_id, item_id, amount, quantity, status)
@@ -127,8 +140,6 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         ticketIds.push(tid);
       }
 
-      await query('UPDATE event_ticket_types SET sold = sold + ? WHERE id = ?', [quantity, ticket_type_id]);
-
       // Crear invoice QvaPay (remote_id = orderId para webhook directo)
       let payment_url: string | undefined;
       let remote_id: string | undefined;
@@ -149,11 +160,8 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       if (!payment_url) {
         try {
           await query('DELETE FROM event_tickets WHERE order_id = ?', [orderId]);
-          await query(
-            'UPDATE event_ticket_types SET sold = CASE WHEN sold >= ? THEN sold - ? ELSE 0 END WHERE id = ?',
-            [quantity, quantity, ticket_type_id]
-          );
           await query("UPDATE orders SET status = 'failed' WHERE id = ?", [orderId]);
+          await releaseHold(ticket_type_id, orderId, Number(quantity));
           await audit('purchase_failed', {
             userId: req.userId,
             entityType: 'order',
@@ -416,6 +424,41 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     }
     const allOk = checks.every(c => c.ok);
     return reply.send({ ok: allOk, checks, timestamp: new Date().toISOString() });
+  });
+
+
+
+  // GET /events/:id/availability — disponibilidad real (incluye holds Redis)
+  app.get('/events/:id/availability', async (req: any, reply: any) => {
+    try {
+      const ttRes = await query(
+        'SELECT id, name, price, currency, capacity, sold, max_per_order FROM event_ticket_types WHERE event_id = ? AND is_active = 1 ORDER BY price ASC',
+        [req.params.id]
+      );
+      const items: any[] = [];
+      for (const tt of ttRes.rows as any[]) {
+        const held = await getActiveHolds(tt.id);
+        const available = Math.max(0, Number(tt.capacity || 0) - Number(tt.sold || 0) - held);
+        items.push({
+          ticket_type_id: tt.id,
+          name: tt.name,
+          price: tt.price,
+          currency: tt.currency,
+          capacity: tt.capacity,
+          sold: tt.sold,
+          held,
+          available,
+          max_per_order: tt.max_per_order,
+        });
+      }
+      return reply.send({
+        event_id: req.params.id,
+        availability: items,
+        generated_at: new Date().toISOString(),
+      });
+    } catch (e: any) {
+      return reply.code(500).send({ error: e?.message || 'availability_failed' });
+    }
   });
 
 }

@@ -1,5 +1,6 @@
 import { query } from '../db/pool.js';
 import { randomUUID } from 'crypto';
+import { releaseHold } from './holds.js';
 
 const QVAPAY_APP_ID = process.env.QVAPAY_APP_ID || '';
 const QVAPAY_APP_SECRET = process.env.QVAPAY_APP_SECRET || '';
@@ -66,7 +67,20 @@ export async function handleWebhook(payload: any) {
           `UPDATE event_tickets SET paid_at = datetime('now') WHERE order_id = $1`,
           [remote_id]
         );
-        console.log(`✅ Orden ${remote_id} PAGADA (${order.quantity} tickets)`);
+
+        const qty = Number(order.quantity) || 0;
+        if (qty > 0 && order.item_id) {
+          await query(
+            `UPDATE event_ticket_types SET sold = sold + ? WHERE id = ?`,
+            [qty, order.item_id]
+          );
+        }
+
+        try {
+          await releaseHold(order.item_id, remote_id, qty || undefined);
+        } catch (e) { console.error('releaseHold on paid failed:', e); }
+
+        console.log(`✅ Orden ${remote_id} PAGADA (${qty} tickets) — sold += ${qty}`);
       } else {
         console.log(`⚠️  Webhook paid para ${remote_id} pero no existe orden`);
       }
@@ -90,14 +104,13 @@ export async function handleWebhook(payload: any) {
       if (order) {
         await query(`UPDATE orders SET status = 'failed' WHERE id = $1`, [remote_id]);
         const qty = Number(order.quantity) || 0;
-        if (qty > 0 && order.item_id) {
-          await query(
-            `UPDATE event_ticket_types SET sold = CASE WHEN sold >= ? THEN sold - ? ELSE 0 END WHERE id = ?`,
-            [qty, qty, order.item_id]
-          );
-        }
         await query(`DELETE FROM event_tickets WHERE order_id = $1`, [remote_id]);
-        console.log(`❌ Orden ${remote_id} FALLIDA — sold liberado (${qty}), tickets pendientes borrados`);
+
+        try {
+          await releaseHold(order.item_id, remote_id, qty || undefined);
+        } catch (e) { console.error('releaseHold on failed:', e); }
+
+        console.log(`❌ Orden ${remote_id} FALLIDA — hold liberado, tickets pendientes borrados`);
       }
     } catch (e) {
       console.error('order fail', e);
