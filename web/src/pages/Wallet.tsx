@@ -12,7 +12,7 @@ export default function Wallet() {
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API_BASE}/tickets/mine`, { headers: { Authorization: `Bearer ${token}` } })
+    fetch(`${API_BASE}/tickets/mine?prefetch=60`, { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.json())
       .then(d => setTickets(d.tickets || []))
       .catch(() => setTickets([]))
@@ -56,7 +56,19 @@ export default function Wallet() {
                 </div>
                 <div className="flex flex-col items-center gap-2 shrink-0">
                   <div className="bg-white p-2 rounded-lg">
-                    <QRCode value={(t as any).qr_display || t.qr_payload || t.id} size={100} />
+                    <QRCode
+                      value={(() => {
+                        const f = (t as any).qr_future;
+                        if (Array.isArray(f) && f.length) {
+                          const now = Date.now();
+                          let best = f[0], bestD = Math.abs(best.t - now);
+                          for (const x of f) { const d = Math.abs(x.t - now); if (d < bestD) { best = x; bestD = d; } }
+                          return `${(t as any).qr_payload || t.id}:${best.totp}`;
+                        }
+                        return (t as any).qr_display || t.qr_payload || t.id;
+                      })()}
+                      size={100}
+                    />
                   </div>
                   <span className="text-[10px] font-mono text-gray-500">
                     {t.scanned_at ? '✓ USADO' : 'VÁLIDO'}

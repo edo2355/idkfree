@@ -27,13 +27,21 @@ export function computeTotp(payload: string, timestampMs: number = Date.now()): 
   return String(binary % 1000000).padStart(6, '0');
 }
 
-export function verifyTotp(payload: string, totp: string, toleranceWindows: number = 1): boolean {
+export function verifyTotp(payload: string, totp: string, toleranceWindows: number = 1, timestampMs: number = Date.now()): boolean {
   if (!totp || totp.length !== 6 || !/^\d{6}$/.test(totp)) return false;
-  const now = Date.now();
   for (let w = -toleranceWindows; w <= toleranceWindows; w++) {
-    if (computeTotp(payload, now + w * 30000) === totp) return true;
+    if (computeTotp(payload, timestampMs + w * 30000) === totp) return true;
   }
   return false;
+}
+
+export function futureTotps(payload: string, windowsAhead: number, fromTs: number = Date.now()): Array<{ t: number; totp: string }> {
+  const out: Array<{ t: number; totp: string }> = [];
+  for (let i = 0; i <= windowsAhead; i++) {
+    const ts = fromTs + i * 30000;
+    out.push({ t: ts, totp: computeTotp(payload, ts) });
+  }
+  return out;
 }
 
 export function buildQrDisplay(payload: string, ts: number = Date.now()): string {

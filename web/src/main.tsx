@@ -14,6 +14,13 @@ import App from './App.tsx'
 import './index.css'
 import { ModalProvider } from './contexts/ModalContext'
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+
 const savedTheme = localStorage.getItem('theme');
 if (savedTheme === 'light') {
   document.documentElement.classList.remove('dark');

@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { query } from '../db/pool.js';
 import { redis } from '../services/upstash.js';
-import { signQr , buildQrDisplay } from '../services/qr.js';
+import {  signQr , buildQrDisplay , futureTotps } from '../services/qr.js';;
 import { audit } from '../services/audit.js';
 import { reserveHold, releaseHold, getActiveHolds } from '../services/holds.js';
 import { createInvoice } from '../services/qvapayService.js';
@@ -221,8 +221,15 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         [req.userId]
       );
       const _now = Date.now();
-      const tickets = (res.rows as any[]).map((t) => ({ ...t, qr_display: t.qr_payload ? buildQrDisplay(t.qr_payload, _now) : null }));
-      return reply.send({ tickets });
+      const _prefetch = Number((req.query as any)?.prefetch || 0);
+      const tickets = (res.rows as any[]).map((t) => {
+        const base: any = { ...t, qr_display: t.qr_payload ? buildQrDisplay(t.qr_payload, _now) : null };
+        if (_prefetch > 0 && t.qr_payload) {
+          base.qr_future = futureTotps(t.qr_payload, Math.min(120, _prefetch), _now);
+        }
+        return base;
+      });
+      return reply.send({ tickets, generated_at: new Date(_now).toISOString() });
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });
 
