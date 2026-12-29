@@ -1,7 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { VenueDesigner } from 'venuekit/react';
 import VenueSection from './VenueSection';
-import Step10_DataPanel from './Step10_DataPanel';
 import type { PlaceTypeOption } from 'venuekit';
 import { WizardData, API_BASE } from '../../data/venuePresets';
 import { wizardToLayout } from '../../data/wizardToLayout';
@@ -17,7 +16,6 @@ interface Props {
 
 export default function Step10_Designer({ data, layoutId, eventName, initialLayout, onBack }: Props) {
   const token = useAuthStore((s) => s.token);
-  const [editData, setEditData] = useState<any>(() => JSON.parse(JSON.stringify(data || {})));
   const [layout, setLayout] = useState<any>(() => initialLayout || wizardToLayout(data, eventName || 'Mi recinto'));
   // ── Tema (claro/oscuro) sincronizado con la app ──
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -43,26 +41,11 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     return () => obs.disconnect();
   }, []);
 
-
-  useEffect(() => {
-    if (!token || !layoutId) return;
-    const evId = window.location.pathname.split('/').filter(Boolean).pop();
-    const qs = window.location.search;
-    const idMatch = (window.location.pathname.match(/wizard\/([a-f0-9-]{36})/) || [])[1];
-    if (!idMatch) return;
-    fetch(`${API_BASE}/events/${idMatch}/locked-seats`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d?.seat_labels) setLockedSeats(new Set(d.seat_labels)); })
-      .catch(() => {});
-  }, [token, layoutId]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [view, setView] = useState<'plan' | 'section'>('plan');
   const [showCirculation, setShowCirculation] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [lockedSeats, setLockedSeats] = useState<Set<string>>(new Set());
-  const [bgImage, setBgImage] = useState<string | null>(null);
 
   const placeTypes: PlaceTypeOption[] = useMemo(() => {
     return (data.zones || []).map((z) => ({
@@ -120,9 +103,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
       </div>
 
       <div className="flex items-center gap-2">
-          <Step10_DataPanel data={editData} theme={theme} onRegenerate={(next) => { setEditData(next); setLayout(wizardToLayout(next, eventName || 'Mi recinto')); }} />
-
-      <div className={`inline-flex p-0.5 rounded-lg ${theme === 'dark' ? 'bg-[#1a1a1f]' : 'bg-gray-100'}`}>
+          <div className={`inline-flex p-0.5 rounded-lg ${theme === 'dark' ? 'bg-[#1a1a1f]' : 'bg-gray-100'}`}>
             <button
               onClick={() => setView('plan')}
               className={`px-3 py-1.5 text-sm rounded-md transition-colors ${view === 'plan' ? (theme === 'dark' ? 'bg-white text-black' : 'bg-white text-gray-900 shadow-sm') : (theme === 'dark' ? 'text-gray-400' : 'text-gray-600')}`}
@@ -133,13 +114,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
             >Corte</button>
           </div>
           {view === 'section' && (
-            
-        <button onClick={() => setFullscreen(f => !f)}
-          title="Pantalla completa"
-          className={`px-2.5 py-1.5 text-sm rounded-md border ${theme === 'dark' ? 'border-[#333] hover:bg-[#1a1a1a]' : 'border-gray-200 hover:bg-gray-100'}`}>
-          {fullscreen ? '✕' : '⛶'}
-        </button>
-        <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+            <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
               <input type="checkbox" checked={showCirculation} onChange={(e) => setShowCirculation(e.target.checked)} className="accent-blue-600" />
               Circulación
             </label>
@@ -147,46 +122,18 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
         </div>
 
         {view === 'plan' ? (
-          <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={fullscreen ? { position: 'fixed', inset: 0, zIndex: 9999, background: theme === 'dark' ? '#0a0a0a' : '#fff' } : { height: '72vh', minHeight: 420 }}>
+          <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={{ height: '72vh', minHeight: 420 }}>
             <div className="w-full h-full">
               <VenueDesigner
                 layout={layout}
                 theme={theme}
                 placeTypes={placeTypes}
                 onChange={(next: any) => setLayout(next)}
-              background={{
-                onPick: async () => {
-                  return new Promise((resolve) => {
-                    const inp = document.createElement('input');
-                    inp.type = 'file'; inp.accept = 'image/*';
-                    inp.onchange = () => {
-                      const f = inp.files?.[0];
-                      if (!f) { resolve(null); return; }
-                      const r = new FileReader();
-                      r.onload = async () => {
-                        try {
-                          const resp = await fetch(`${API_BASE}/upload/image`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                            body: JSON.stringify({ data_url: r.result, folder: `idkfree/editor/${layoutId}` }),
-                          });
-                          const d = await resp.json();
-                          resolve(d.url || null);
-                        } catch { resolve(null); }
-                      };
-                      r.readAsDataURL(f);
-                    };
-                    inp.click();
-                  });
-                },
-                suggestedSrc: bgImage,
-              }}
-              lockedUnitIds={lockedSeats}
               />
             </div>
           </div>
         ) : (
-          <div style={fullscreen ? { position: 'fixed', inset: 0, zIndex: 9999, background: theme === 'dark' ? '#0a0a0a' : '#fff' } : { height: '72vh', minHeight: 420 }} className="overflow-auto">
+          <div style={{ height: '72vh', minHeight: 420 }} className="overflow-auto">
             <VenueSection layout={layout} theme={theme} height={420} showCirculation={showCirculation} />
           </div>
         )}
