@@ -1,5 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { query } from '../db/pool.js';
+import { redis } from '../services/upstash.js';
+import { signQr } from '../services/qr.js';
+import { audit } from '../services/audit.js';
 import { createInvoice } from '../services/qvapayService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { randomUUID } from 'crypto';
@@ -73,6 +76,17 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: 'ticket_type_id y quantity requeridos' });
     }
     try {
+      // Idempotency check (header: Idempotency-Key)
+      const _idemKey = String(req.headers['idempotency-key'] || '').trim();
+      if (_idemKey.length >= 8) {
+        const _cached = await redis.get(`idem:${_idemKey}`);
+        if (_cached) {
+          try {
+            const _parsed = JSON.parse(_cached);
+            return reply.code(201).send({ ..._parsed, _idempotent_replay: true });
+          } catch {}
+        }
+      }
       const ttRes = await query(
         'SELECT * FROM event_ticket_types WHERE id = ? AND event_id = ? AND is_active = 1',
         [ticket_type_id, req.params.id]
@@ -102,12 +116,13 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       for (let i = 0; i < quantity; i++) {
         const tid = randomUUID();
         const qr = `TKT-${tid}`;
+        const qrSig = signQr(qr);
         await query(
           `INSERT INTO event_tickets
-            (id, event_id, buyer_id, venue_id, venue_name, section_name, row_name, seat_label, seat_type, price, currency, qr_payload, order_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, event_id, buyer_id, venue_id, venue_name, section_name, row_name, seat_label, seat_type, price, currency, qr_payload, qr_sig, order_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [tid, e.id, req.userId, e.venue_id || '', e.venue_name || '', tt.name, 'GA', `GA-${i+1}`, 'general',
-           Number(tt.price), tt.currency || 'USD', qr, orderId]
+           Number(tt.price), tt.currency || 'USD', qr, qrSig, orderId]
         );
         ticketIds.push(tid);
       }
@@ -130,7 +145,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         console.error('[purchase] QvaPay createInvoice falló:', err?.message || err);
       }
 
-      return reply.code(201).send({
+      const _responseBody = {
         success: true,
         order_id: orderId,
         total,
@@ -142,7 +157,20 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         note: payment_url
           ? 'Redirigí al comprador a payment_url para pagar en QvaPay'
           : 'No se pudo crear invoice QvaPay; reintentar o contactar soporte'
-      });
+      };
+      if (_idemKey.length >= 8 && payment_url) {
+        try { await redis.set(`idem:${_idemKey}`, JSON.stringify(_responseBody), 900); } catch {}
+      }
+      try {
+        await audit('purchase', {
+          userId: req.userId,
+          entityType: 'order',
+          entityId: orderId,
+          metadata: { event_id: req.params.id, ticket_type_id, quantity, total, has_payment_url: !!payment_url },
+          req,
+        });
+      } catch {}
+      return reply.code(201).send(_responseBody);
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });
 
@@ -151,7 +179,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     try {
       const res = await query(
         `SELECT t.id, t.event_id, t.venue_name, t.section_name, t.row_name, t.seat_label, t.seat_type,
-                t.price, t.currency, t.qr_payload, t.scanned_at, t.created_at,
+                t.price, t.currency, t.qr_payload, t.qr_sig, t.scanned_at, t.created_at,
                 e.name as event_name, e.event_date as event_date, e.promo_image_url as event_image
          FROM event_tickets t
          LEFT JOIN events e ON t.event_id = e.id

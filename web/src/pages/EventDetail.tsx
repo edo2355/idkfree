@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Ticket, ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../data/venuePresets';
@@ -7,6 +7,7 @@ import { useAuthStore } from '../stores/authStore';
 export default function EventDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const idemRef = useRef<string | null>(null);
   const token = useAuthStore((s) => s.token);
 
   const [event, setEvent] = useState<any>(null);
@@ -30,15 +31,25 @@ export default function EventDetail() {
     const qty = selected[tt.id] || 1;
     setBuying(tt.id); setMsg('');
     try {
+      if (!idemRef.current) {
+        idemRef.current = (typeof crypto !== 'undefined' && (crypto as any).randomUUID)
+          ? (crypto as any).randomUUID()
+          : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
       const res = await fetch(`${API_BASE}/events/${id}/purchase`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': idemRef.current,
+        },
         body: JSON.stringify({ ticket_type_id: tt.id, quantity: qty }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Error');
       if (d.payment_url) { window.location.href = d.payment_url; return; }
-      if (d.order_id) { navigate(`/order/${d.order_id}/status`); return; }
+      idemRef.current = null;
+        if (d.order_id) { navigate(`/order/${d.order_id}/status`); return; }
       setMsg(`✅ Compra creada.`);
     } catch (e: any) { setMsg(`❌ ${e.message}`); }
     finally { setBuying(null); }
