@@ -566,7 +566,15 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       if (t.buyer_id !== req.userId) return reply.code(403).send({ error: 'forbidden' });
       if (!t.paid_at) return reply.code(400).send({ error: 'ticket_not_paid' });
       if (t.scanned_at) return reply.code(400).send({ error: 'ticket_already_scanned' });
-      const rRes = await query('SELECT id, email, alias FROM users WHERE LOWER(email)=LOWER(?) AND deleted_at IS NULL', [recipient_email]);
+      const rRes = await query(
+        `SELECT u.id, COALESCE(u.email, uc.email) AS email, u.alias
+         FROM users u
+         LEFT JOIN user_credentials uc ON uc.user_id = u.id
+         WHERE (LOWER(u.email) = LOWER(?) OR LOWER(uc.email) = LOWER(?))
+           AND u.deleted_at IS NULL
+         LIMIT 1`,
+        [recipient_email, recipient_email]
+      );
       if (!rRes.rows.length) return reply.code(404).send({ error: 'recipient_not_found', message: 'El receptor debe registrarse primero' });
       const r: any = rRes.rows[0];
       if (r.id === req.userId) return reply.code(400).send({ error: 'self_transfer' });
