@@ -1,5 +1,5 @@
 interface Props {
-  shape?: 'oval' | 'rect' | 'horseshoe' | 'circular' | 'capsule' | 'fan';
+  shape?: 'oval' | 'rect' | 'rectangular' | 'horseshoe' | 'circular' | 'capsule' | 'fan';
   className?: string;
   showLabels?: boolean;
 }
