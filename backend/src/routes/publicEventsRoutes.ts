@@ -145,6 +145,32 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         console.error('[purchase] QvaPay createInvoice falló:', err?.message || err);
       }
 
+      // Rollback si QvaPay no pudo crear invoice (KYC, red, etc.)
+      if (!payment_url) {
+        try {
+          await query('DELETE FROM event_tickets WHERE order_id = ?', [orderId]);
+          await query(
+            'UPDATE event_ticket_types SET sold = CASE WHEN sold >= ? THEN sold - ? ELSE 0 END WHERE id = ?',
+            [quantity, quantity, ticket_type_id]
+          );
+          await query("UPDATE orders SET status = 'failed' WHERE id = ?", [orderId]);
+          await audit('purchase_failed', {
+            userId: req.userId,
+            entityType: 'order',
+            entityId: orderId,
+            metadata: { reason: 'no_payment_url', event_id: req.params.id, ticket_type_id, quantity },
+            req,
+          });
+        } catch (e) {
+          console.error('[purchase] rollback failed:', e);
+        }
+        return reply.code(502).send({
+          success: false,
+          error: 'payment_provider_unavailable',
+          message: 'No se pudo iniciar el pago en QvaPay. Tu orden no fue cobrada. Intenta de nuevo en unos minutos.',
+        });
+      }
+
       const _responseBody = {
         success: true,
         order_id: orderId,
