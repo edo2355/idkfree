@@ -22,7 +22,10 @@ export async function createInvoice(userId: string | undefined, amount: number, 
     });
 
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Error creando factura');
+    if (!response.ok) {
+      console.error('QvaPay API error:', response.status, JSON.stringify(data));
+      throw new Error(data.error || data.message || `QvaPay HTTP ${response.status}: ${JSON.stringify(data)}`);
+    }
 
     await query(
       `INSERT INTO transactions (id, user_id, amount, status, provider, remote_id, payment_url)
