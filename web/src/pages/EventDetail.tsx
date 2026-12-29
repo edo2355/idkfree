@@ -41,7 +41,7 @@ export default function EventDetail() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          'Idempotency-Key': idemRef.current,
+          'Idempotency-Key': idemRef.current || '',
         },
         body: JSON.stringify({ ticket_type_id: tt.id, quantity: qty }),
       });
