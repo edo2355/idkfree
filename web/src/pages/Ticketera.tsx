@@ -144,7 +144,22 @@ export default function Ticketera() {
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => navigate(`/organizer/live/${ev.id}`)}
+                    onClick={async () => {
+                      try {
+                        const mod = await import('../stores/authStore');
+                        const tk = (mod as any).useAuthStore.getState().token;
+                        const ep = ev.status === 'published' ? 'unpublish' : 'publish';
+                        const base = (import.meta as any).env?.VITE_API_URL || 'https://idkfree.onrender.com/api';
+                        const r = await fetch(`${base}/ticketing/events/${ev.id}/${ep}`, {
+                          method: 'POST',
+                          headers: { Authorization: `Bearer ${tk}` },
+                        });
+                        if (r.ok) window.location.reload();
+                      } catch {}
+                    }}
+                    className={`text-xs px-3 py-1.5 rounded-lg font-medium text-white ${ev.status === 'published' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+                  >{ev.status === 'published' ? 'Despublicar' : 'Publicar'}</button>
+                  <button onClick={() => navigate(`/organizer/live/${ev.id}`)}
                     className="text-xs bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg font-medium"
                   >
                     En vivo

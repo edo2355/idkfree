@@ -71,7 +71,8 @@ function App() {
             <Route path="/kyc" element={<KycPage />} />
             <Route path="/organizer/sponsors/:eventId?" element={<SponsorsDashboard />} />
             <Route path="/my-tickets" element={<Navigate to="/wallet" replace />} />
-            <Route path="/organizer/wizard/:eventId/:layoutId" element={<OrganizerWizard />} />
+            <Route path="/organizer/live/:eventId" element={<OrganizerLive />} />
+        <Route path="/organizer/wizard/:eventId/:layoutId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard/:eventId" element={<OrganizerWizard />} />
             <Route path="/organizer/wizard" element={<OrganizerWizard />} />
           </Route>
