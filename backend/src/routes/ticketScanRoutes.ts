@@ -21,19 +21,20 @@ export async function ticketScanRoutes(app: FastifyInstance) {
       const res = await query('SELECT * FROM event_tickets WHERE qr_payload = $1', [qrPayload]);
       
       if (res.rows.length === 0) {
-        return reply.code(404).send({ status: 'invalid', error: 'Ticket no encontrado' });
+        return reply.code(404).send({ valid: false, status: 'invalid', error: 'Ticket no encontrado' });
       }
       
       const ticket = res.rows[0];
       
       if (ticket.scanned_at) {
-        return reply.code(400).send({ status: 'used', error: 'Ticket ya escaneado', ticket });
+        return reply.code(400).send({ valid: false, status: 'used', error: 'Ticket ya escaneado', ticket });
       }
       
       // Marcar como escaneado
       await query('UPDATE event_tickets SET scanned_at = CURRENT_TIMESTAMP WHERE id = $1', [ticket.id]);
       
       return reply.send({ 
+        valid: true,
         status: 'valid', 
         message: 'Acceso Permitido', 
         ticket: {
