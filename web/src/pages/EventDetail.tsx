@@ -100,7 +100,7 @@ export default function EventDetail() {
                 <div className="flex-1">
                   <div className="font-bold">{tt.name}</div>
                   {tt.description && <p className="text-sm text-gray-500">{tt.description}</p>}
-                  <div className="text-xs text-gray-500 font-mono mt-1">{tt.available} disponibles · máx {tt.max_per_order}/compra</div>
+                  <div className="text-xs text-gray-500 font-mono mt-1">{(availMap[tt.id] ?? tt.available ?? Math.max(0, (tt.capacity || 0) - (tt.sold || 0)))} disponibles · máx {tt.max_per_order}/compra</div>
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-black text-brand-blue">{tt.currency} {tt.price}</div>
@@ -110,16 +110,16 @@ export default function EventDetail() {
                       onChange={(e) => setSelected({ ...selected, [tt.id]: Number(e.target.value) })}
                       className="bg-black border border-[#333] rounded px-2 py-1 text-sm"
                     >
-                      {Array.from({ length: Math.min(tt.available, tt.max_per_order || 10) }, (_, i) => i + 1).map(n => (
+                      {Array.from({ length: Math.min((availMap[tt.id] ?? tt.available ?? Math.max(0, (tt.capacity || 0) - (tt.sold || 0))), tt.max_per_order || 10) }, (_, i) => i + 1).map(n => (
                         <option key={n} value={n}>{n}</option>
                       ))}
                     </select>
                     <button
                       onClick={() => buy(tt)}
-                      disabled={buying === tt.id || tt.available <= 0}
+                      disabled={buying === tt.id || (availMap[tt.id] ?? tt.available ?? Math.max(0, (tt.capacity || 0) - (tt.sold || 0))) <= 0}
                       className="bg-white text-black font-bold text-sm px-4 py-1 rounded hover:bg-brand-blue hover:text-white disabled:opacity-40"
                     >
-                      {buying === tt.id ? 'Procesando...' : tt.available <= 0 ? 'Agotado' : 'Comprar'}
+                      {buying === tt.id ? 'Procesando...' : (availMap[tt.id] ?? tt.available ?? Math.max(0, (tt.capacity || 0) - (tt.sold || 0))) <= 0 ? 'Agotado' : 'Comprar'}
                     </button>
                   </div>
                 </div>

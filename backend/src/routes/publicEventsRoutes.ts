@@ -507,4 +507,42 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     }
   });
 
+
+
+  // POST /admin/create-paid-ticket — test helper (bypass QvaPay)
+  app.post('/admin/create-paid-ticket', async (req: any, reply: any) => {
+    const secret = req.headers['x-admin-secret'];
+    if (!process.env.ADMIN_SECRET || secret !== process.env.ADMIN_SECRET) return reply.code(401).send({ error: 'unauthorized' });
+    const { event_id, ticket_type_id, buyer_id, quantity = 1 } = req.body as any;
+    if (!event_id || !ticket_type_id || !buyer_id) return reply.code(400).send({ error: 'event_id, ticket_type_id, buyer_id' });
+    try {
+      const ttRes = await query('SELECT * FROM event_ticket_types WHERE id = ? AND event_id = ?', [ticket_type_id, event_id]);
+      if (!ttRes.rows.length) return reply.code(404).send({ error: 'tt_not_found' });
+      const tt: any = ttRes.rows[0];
+      const evRes = await query('SELECT e.id, e.name, e.organizer_id, e.venue_id, v.name as venue_name FROM events e LEFT JOIN venues v ON e.venue_id = v.id WHERE e.id = ?', [event_id]);
+      const ev: any = evRes.rows[0];
+      const orderId = randomUUID();
+      const total = Number(tt.price) * Number(quantity);
+      await query(
+        `INSERT INTO orders (id, buyer_id, seller_id, item_id, amount, quantity, status, paid_at, payment_provider, payment_ref)
+         VALUES (?, ?, ?, ?, ?, ?, 'paid', datetime('now'), 'manual_test', 'admin')`,
+        [orderId, buyer_id, ev.organizer_id || 'unknown', ticket_type_id, total, Number(quantity)]
+      );
+      const ticketIds: string[] = [];
+      for (let i = 0; i < quantity; i++) {
+        const tid = randomUUID();
+        const qr = `TKT-${tid}`;
+        const qrSig = signQr(qr);
+        await query(
+          `INSERT INTO event_tickets (id, event_id, buyer_id, venue_id, venue_name, section_name, row_name, seat_label, seat_type, price, currency, qr_payload, qr_sig, order_id, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+          [tid, ev.id, buyer_id, ev.venue_id || '', ev.venue_name || '', tt.name, 'GA', `GA-${i+1}`, 'general', Number(tt.price), tt.currency || 'USD', qr, qrSig, orderId]
+        );
+        ticketIds.push(tid);
+      }
+      await query('UPDATE event_ticket_types SET sold = sold + ? WHERE id = ?', [quantity, ticket_type_id]);
+      return reply.send({ ok: true, order_id: orderId, ticket_ids: ticketIds, total });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message || 'create_paid_failed' }); }
+  });
+
 }

@@ -6,7 +6,14 @@ import { requireAuth } from '../middleware/auth.js';
 export async function ticketScanRoutes(app: FastifyInstance) {
   // Validar un ticket escaneado
   app.post('/tickets/scan', { preHandler: [requireAuth] }, async (req, reply) => {
-    const { qrPayload } = req.body as { qrPayload: string };
+    const { qrPayload: _qrRaw } = req.body as { qrPayload: string };
+    const _splitIdx = String(_qrRaw || '').indexOf(':');
+    const _base = _splitIdx >= 0 ? _qrRaw.slice(0, _splitIdx) : _qrRaw;
+    const _totp = _splitIdx >= 0 ? _qrRaw.slice(_splitIdx + 1) : null;
+    if (_totp && !verifyTotp(_base, _totp)) {
+      return reply.code(400).send({ valid: false, error: 'totp_expired', message: 'QR expirado. Refrescá tu wallet.' });
+    }
+    const qrPayload = _base;
     
     if (!qrPayload) return reply.code(400).send({ error: 'QR vacío' });
     
