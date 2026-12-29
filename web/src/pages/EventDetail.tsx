@@ -37,8 +37,9 @@ export default function EventDetail() {
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Error');
-      setMsg(`✅ Compra creada. ${d.ticket_ids?.length} ticket(s). Ve a "Mis Tickets".`);
-      setTimeout(() => navigate('/my-tickets'), 1500);
+      if (d.payment_url) { window.location.href = d.payment_url; return; }
+      if (d.order_id) { navigate(`/order/${d.order_id}/status`); return; }
+      setMsg(`✅ Compra creada.`);
     } catch (e: any) { setMsg(`❌ ${e.message}`); }
     finally { setBuying(null); }
   };

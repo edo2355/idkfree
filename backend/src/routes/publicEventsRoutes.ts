@@ -155,7 +155,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
                 e.name as event_name, e.event_date as event_date, e.promo_image_url as event_image
          FROM event_tickets t
          LEFT JOIN events e ON t.event_id = e.id
-         WHERE t.buyer_id = ? ORDER BY t.created_at DESC LIMIT 100`,
+         WHERE t.buyer_id = ? AND t.paid_at IS NOT NULL ORDER BY t.created_at DESC LIMIT 100`,
         [req.userId]
       );
       return reply.send({ tickets: res.rows });
