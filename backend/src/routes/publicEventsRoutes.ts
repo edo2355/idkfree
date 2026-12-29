@@ -552,4 +552,47 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     } catch (e: any) { return reply.code(500).send({ error: e?.message || 'create_paid_failed' }); }
   });
 
+
+
+  app.post('/tickets/:id/transfer', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    const { id } = req.params as { id: string };
+    const { recipient_email } = req.body as { recipient_email?: string };
+    if (!recipient_email) return reply.code(400).send({ error: 'recipient_email requerido' });
+    try {
+      const tRes = await query(
+        `SELECT id, event_id, buyer_id, paid_at, scanned_at FROM event_tickets WHERE id = ?`, [id]);
+      if (!tRes.rows.length) return reply.code(404).send({ error: 'ticket_not_found' });
+      const t: any = tRes.rows[0];
+      if (t.buyer_id !== req.userId) return reply.code(403).send({ error: 'forbidden' });
+      if (!t.paid_at) return reply.code(400).send({ error: 'ticket_not_paid' });
+      if (t.scanned_at) return reply.code(400).send({ error: 'ticket_already_scanned' });
+      const rRes = await query('SELECT id, email, alias FROM users WHERE LOWER(email)=LOWER(?) AND deleted_at IS NULL', [recipient_email]);
+      if (!rRes.rows.length) return reply.code(404).send({ error: 'recipient_not_found', message: 'El receptor debe registrarse primero' });
+      const r: any = rRes.rows[0];
+      if (r.id === req.userId) return reply.code(400).send({ error: 'self_transfer' });
+
+      const newQr = `TKT-${randomUUID()}`;
+      const newSig = signQr(newQr);
+      await query(`UPDATE event_tickets SET buyer_id=?, qr_payload=?, qr_sig=?, order_id=NULL WHERE id=?`,
+        [r.id, newQr, newSig, id]);
+
+      const evRes = await query('SELECT name FROM events WHERE id=?', [t.event_id]);
+      const evName = (evRes.rows[0] as any)?.name || 'Evento';
+      await audit('ticket_transfer', { userId: req.userId, entityType: 'event_ticket', entityId: id,
+        metadata: { to_user: r.id, to_email: r.email, event_name: evName }, req });
+
+      try {
+        const mk = process.env.MAILJET_API_KEY, ms = process.env.MAILJET_SECRET_KEY;
+        if (mk && ms && r.email) {
+          await fetch('https://api.mailjet.com/v3.1/send', { method: 'POST',
+            headers: { 'Authorization': 'Basic ' + Buffer.from(`${mk}:${ms}`).toString('base64'), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Messages: [{ From: { Email: 'noreply@idkfreegetid.dpdns.org', Name: 'IDKMEDIA.OS' },
+              To: [{ Email: r.email }], Subject: `Recibiste un ticket: ${evName}`,
+              TextPart: `Te transfirieron un ticket para ${evName}.\nVer QR: https://idkfree-1.onrender.com/wallet` }] }) });
+        }
+      } catch {}
+
+      return reply.send({ ok: true, ticket_id: id, to: { email: r.email, alias: r.alias }, message: `Ticket transferido a ${r.alias || r.email}` });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message || 'transfer_failed' }); }
+  });
 }

@@ -83,6 +83,7 @@ function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/order/:id/status" element={<OrderStatus />} />
         <Route path="/tickets/scan" element={<ScanTickets />} />
+        <Route path="/tickets/scan/:eventId" element={<ScanTickets />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>

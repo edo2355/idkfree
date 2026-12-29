@@ -8,6 +8,10 @@ import { API_BASE } from '../data/venuePresets';
 export default function Wallet() {
   const token = useAuthStore((s) => s.token);
   const [tickets, setTickets] = useState<any[]>([]);
+  const [transferId, setTransferId] = useState<string | null>(null);
+  const [transferEmail, setTransferEmail] = useState('');
+  const [transferMsg, setTransferMsg] = useState('');
+  const [transferBusy, setTransferBusy] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -56,6 +60,37 @@ export default function Wallet() {
                 </div>
                 <div className="flex flex-col items-center gap-2 shrink-0">
                   <div className="bg-white p-2 rounded-lg">
+              <button onClick={() => { setTransferId(t.id); setTransferEmail(''); setTransferMsg(''); }}
+                className="text-[10px] text-blue-600 hover:underline mt-1 block">Transferir</button>
+              {transferId === t.id && (
+                <div className="mt-1 p-2 border rounded-lg space-y-1">
+                  <input type="email" placeholder="email receptor" value={transferEmail}
+                    onChange={(e) => setTransferEmail(e.target.value)}
+                    className="w-full text-[10px] p-1 border rounded" />
+                  <div className="flex gap-1">
+                    <button onClick={async () => {
+                      setTransferBusy(true); setTransferMsg('');
+                      try {
+                        const r = await fetch(`${API_BASE}/tickets/${t.id}/transfer`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                          body: JSON.stringify({ recipient_email: transferEmail }),
+                        });
+                        const d = await r.json();
+                        if (!r.ok) throw new Error(d.message || d.error || 'Error');
+                        setTransferMsg('✅ ' + (d.message || 'OK'));
+                        setTimeout(() => window.location.reload(), 1200);
+                      } catch (e: any) { setTransferMsg('❌ ' + e.message); }
+                      finally { setTransferBusy(false); }
+                    }} disabled={transferBusy || !transferEmail}
+                      className="flex-1 text-[10px] bg-blue-600 text-white rounded p-1 disabled:opacity-50">
+                      {transferBusy ? '...' : 'Enviar'}</button>
+                    <button onClick={() => setTransferId(null)} className="text-[10px] px-2 border rounded">×</button>
+                  </div>
+                  {transferMsg && <div className="text-[10px]">{transferMsg}</div>}
+                </div>
+              )}
+
                     <QRCode
                       value={(() => {
                         const f = (t as any).qr_future;

@@ -171,7 +171,7 @@ export default function OrganizerLive() {
               return (
                 <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
                   <div className="w-full bg-blue-500/70 dark:bg-blue-500/80 rounded-t" style={{ height: `${Math.max(2, h)}%` }} />
-                  <span className="text-[9px] text-gray-500 font-mono truncate">{b.bucket}</span>
+                  <span className="text-[9px] text-gray-500 dark:text-gray-400 font-mono truncate">{b.bucket}</span>
                 </div>
               );
             })}
@@ -190,7 +190,7 @@ export default function OrganizerLive() {
                     {s.section_name} · {s.row_name}{s.seat_label}
                     {s.scanned_offline_at ? ' (offline)' : ''}
                   </span>
-                  <span className="text-gray-500 whitespace-nowrap">
+                  <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
                     {String(s.scanned_at || '').slice(11, 19)}
                   </span>
                 </li>
