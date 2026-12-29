@@ -144,6 +144,12 @@ export default function Ticketera() {
                 </div>
                 <div className="flex gap-2">
                   <button
+                    onClick={() => navigate(`/organizer/live/${ev.id}`)}
+                    className="text-xs bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg font-medium"
+                  >
+                    En vivo
+                  </button>
+                  <button
                     onClick={() => navigate(`/organizer/wizard/${ev.id}`)}
                     className="text-xs bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg font-medium flex items-center gap-1"
                   >

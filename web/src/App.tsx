@@ -20,6 +20,7 @@ import Catalog from './pages/Catalog';
 import Ticketera from './pages/Ticketera';
 import Venues from './pages/Venues';
 import Wallet from './pages/Wallet';
+import OrganizerLive from './pages/OrganizerLive';
 import OrderStatus from './pages/OrderStatus';
 import ScanTickets from './pages/ScanTickets';
 import Profile from './pages/Profile';
