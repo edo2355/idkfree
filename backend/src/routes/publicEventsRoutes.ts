@@ -603,4 +603,48 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       return reply.send({ ok: true, ticket_id: id, to: { email: r.email, alias: r.alias }, message: `Ticket transferido a ${r.alias || r.email}` });
     } catch (e: any) { return reply.code(500).send({ error: e?.message || 'transfer_failed' }); }
   });
+
+
+  // POST /upload/image — sube base64 a Cloudinary (para fondo del editor)
+  app.post('/upload/image', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    const { data_url, folder } = req.body as { data_url?: string; folder?: string };
+    if (!data_url || !data_url.startsWith('data:')) return reply.code(400).send({ error: 'data_url requerido (data:image/...)' });
+    const cn = process.env.CLOUDINARY_CLOUD_NAME, ak = process.env.CLOUDINARY_API_KEY, sk = process.env.CLOUDINARY_API_SECRET;
+    if (!cn || !ak || !sk) return reply.code(500).send({ error: 'cloudinary_not_configured' });
+    try {
+      const timestamp = Math.floor(Date.now() / 1000);
+      const f = folder || 'idkfree/editor';
+      const toSign = `folder=${f}&timestamp=${timestamp}${sk}`;
+      const { createHash } = await import('crypto');
+      const signature = createHash('sha1').update(toSign).digest('hex');
+      const form = new FormData();
+      form.append('file', data_url);
+      form.append('api_key', ak);
+      form.append('timestamp', String(timestamp));
+      form.append('folder', f);
+      form.append('signature', signature);
+      const up = await fetch(`https://api.cloudinary.com/v1_1/${cn}/image/upload`, { method: 'POST', body: form as any });
+      const d: any = await up.json();
+      if (!up.ok) return reply.code(500).send({ error: d?.error?.message || 'cloudinary_failed' });
+      return reply.send({ url: d.secure_url, width: d.width, height: d.height, public_id: d.public_id });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message || 'upload_failed' }); }
+  });
+
+
+  // GET /events/:id/locked-seats — seats vendidos (para bloquear edición en el editor)
+  app.get('/events/:id/locked-seats', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    try {
+      const evRes = await query('SELECT organizer_id FROM events WHERE id = ?', [req.params.id]);
+      const ev: any = evRes.rows[0];
+      if (!ev) return reply.code(404).send({ error: 'event_not_found' });
+      if (ev.organizer_id !== req.userId) return reply.code(403).send({ error: 'forbidden' });
+      const res = await query(
+        `SELECT seat_label, section_name, row_name FROM event_tickets
+         WHERE event_id = ? AND paid_at IS NOT NULL LIMIT 5000`,
+        [req.params.id]
+      );
+      const labels = (res.rows as any[]).map(r => r.seat_label).filter(Boolean);
+      return reply.send({ count: labels.length, seat_labels: labels });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message || 'locked_failed' }); }
+  });
 }
