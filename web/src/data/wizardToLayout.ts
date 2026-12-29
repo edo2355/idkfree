@@ -103,21 +103,44 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
     }
 
 
-  zones.forEach((zone, i) => {
+  const __zonesByLevel = new Map<number, any[]>();
+for (const zz of zones) {
+  const lv = zz.level || 1;
+  if (!__zonesByLevel.has(lv)) __zonesByLevel.set(lv, []);
+  __zonesByLevel.get(lv)!.push(zz);
+}
+const __sortedLevels = Array.from(__zonesByLevel.keys()).sort((a, b) => a - b);
+const __domPat = curves.find((cc: any) => cc.pattern)?.pattern || 'straight';
+const __isRadialP = __domPat === 'radial_sectors';
+const __isRingP = __domPat === 'arcs' || __domPat === 'bowl_360' || __domPat === 'fan' || __domPat === 'fan_with_center';
+const __isFullRingP = __domPat === 'bowl_360';
+const __arcSpan = __isFullRingP ? Math.PI * 2 : Math.PI * 1.25;
+const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
+
+    zones.forEach((zone, i) => {
     let px: number;
     let py: number;
     let rot = 0;
     const _domPattern = curves.find((c: any) => c.pattern)?.pattern || 'straight';
     const _isRadial = _domPattern === 'radial_sectors';
     const _isRing = _domPattern === 'arcs' || _domPattern === 'bowl_360' || _domPattern === 'fan' || _domPattern === 'fan_with_center';
-    if ((_isRing || _isRadial) && zones.length > 1) {
-      const angle = (-Math.PI / 2) + (i * 2 * Math.PI) / zones.length + Math.PI / zones.length;
-      const levelScale = _isRing ? 1 + 0.22 * Math.max(0, (zone.level || 1) - 1) : 1;
-      const rx = (_isRadial ? 0.30 : 0.28) * W * levelScale;
-      const ry = (_isRadial ? 0.30 : 0.28) * H * levelScale;
-      px = W / 2 + Math.cos(angle) * rx;
-      py = H / 2 + Math.sin(angle) * ry;
-      rot = (angle * 180 / Math.PI) + 90;
+    if ((__isRingP || __isRadialP) && zones.length >= 1) {
+      const _lvlNum = zone.level || 1;
+      const _grp = __zonesByLevel.get(_lvlNum) || [];
+      const _idxInLevel = Math.max(0, _grp.indexOf(zone));
+      const _cntInLevel = Math.max(1, _grp.length);
+      const _lvlIdx = Math.max(0, __sortedLevels.indexOf(_lvlNum));
+      const _perGap = _cntInLevel > 1 ? __arcSpan * 0.08 : 0;
+      const _perSize = (__arcSpan - _perGap * (_cntInLevel - 1)) / _cntInLevel;
+      const _angle = __centerAngle - __arcSpan / 2 + _perSize / 2 + _idxInLevel * (_perSize + _perGap);
+      const _basePct = __isRadialP ? 0.28 : 0.26;
+      const _stepPct = 0.12;
+      const _rFactor = _basePct + _lvlIdx * _stepPct;
+      const _rx = _rFactor * W;
+      const _ry = _rFactor * H;
+      px = W / 2 + Math.cos(_angle) * _rx;
+      py = H / 2 + Math.sin(_angle) * _ry;
+      rot = (_angle * 180 / Math.PI) + 90;
     } else {
       const col = i % cols;
       const row = Math.floor(i / cols);
@@ -194,7 +217,8 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
       const blockW = seatCols * spX;
       const blockH = seatRows * spY;
       const fitScale = Math.min(2, (cellW * 0.95) / Math.max(blockW, 1), (cellH * 0.95) / Math.max(blockH, 1));
-      const scale = Math.max(0.5, Math.min(2, fitScale));
+      const _scaleMod = (__isRingP || __isRadialP) ? 0.65 : 1;
+      const scale = Math.max(0.5, Math.min(2, fitScale * _scaleMod));
       const dir = rowConf?.direction || 'ltr';
       const startLabel = rowConf?.start_label || 'A';
 
@@ -217,23 +241,36 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
   });
 
   // Exits as landmarks
-  (data.exits || []).forEach((ex, i) => {
-    elements.push({
-      id: `landmark_exit_${i}_${ex.type}`,
-      type: 'landmark',
-      levelId: levelList[0].id,
-      transform: {
-        x: W * (ex.x_pct / 100),
-        y: H * (ex.y_pct / 100),
-        rotation: 0,
-      },
-      kind: ex.type === 'stage' ? 'stage' : 'door',
-      name: ex.label || `Salida ${i + 1}`,
-      width: 80,
-      height: 80,
-    } as Element);
-  });
-
+  const __LM_SIZE: Record<string, { w: number; h: number }> = {
+      stage: { w: 220, h: 120 },
+      main: { w: 100, h: 100 },
+      emergency: { w: 100, h: 100 },
+      vip: { w: 90, h: 90 },
+      accessible: { w: 110, h: 110 },
+      door: { w: 100, h: 100 },
+      bar: { w: 180, h: 90 },
+      bathroom: { w: 100, h: 100 },
+      dj: { w: 140, h: 100 },
+      screen: { w: 180, h: 70 },
+      default: { w: 90, h: 90 },
+    };
+    (data.exits || []).forEach((ex, i) => {
+      const sz = __LM_SIZE[ex.type] || __LM_SIZE.default;
+      elements.push({
+        id: `landmark_exit_${i}_${ex.type}`,
+        type: 'landmark',
+        levelId: levelList[0].id,
+        transform: {
+          x: W * (ex.x_pct / 100),
+          y: H * (ex.y_pct / 100),
+          rotation: 0,
+        },
+        kind: ex.type === 'stage' ? 'stage' : 'door',
+        name: ex.label || `Salida ${i + 1}`,
+        width: sz.w,
+        height: sz.h,
+      } as Element);
+    });
   // Stage removable seats
   (data.stage_seats || []).forEach((s, i) => {
     const nearStageY = focusY + stageD / 2 + 150 + i * 200;

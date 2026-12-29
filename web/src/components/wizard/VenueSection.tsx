@@ -73,13 +73,12 @@ export default function VenueSection({
 
     const STAGE_W = 4;
     const GAP_AFTER_STAGE = 1.5;
-    const GAP_BETWEEN = 1.2;
-    let cursor = STAGE_W + GAP_AFTER_STAGE;
+    let maxX = STAGE_W + GAP_AFTER_STAGE;
     for (const t of tiers) {
-      t.xStart = cursor;
-      cursor += t.width + GAP_BETWEEN;
+      t.xStart = STAGE_W + GAP_AFTER_STAGE;
+      maxX = Math.max(maxX, t.xStart + t.width);
     }
-    const totalWidth = cursor - GAP_BETWEEN;
+    const totalWidth = maxX;
     const maxElevation = Math.max(...tiers.map(t => t.topElevation), 4);
 
     return {
@@ -202,7 +201,33 @@ export default function VenueSection({
             </g>
           );
         })}
-      </svg>
+      
+        {/* Person silhouettes for scale */}
+        {model.tiers.map((t, i) => {
+          const ph = 1.7 * scale;
+          const pw = 0.42 * scale;
+          const x = X(t.xStart) + 4;
+          const y = Y(t.baseElevation);
+          return (
+            <g key={`p-${i}`} opacity={0.5}>
+              <circle cx={x} cy={y - ph + pw * 0.55} r={pw * 0.42} fill={fg} />
+              <rect x={x - pw * 0.4} y={y - ph + pw * 0.9} width={pw * 0.8} height={ph - pw * 0.9} rx={pw * 0.2} fill={fg} />
+            </g>
+          );
+        })}
+        {(() => {
+          const ph = 1.7 * scale;
+          const pw = 0.42 * scale;
+          const x = X(model.stage.width / 2);
+          const y = Y(model.stage.height);
+          return (
+            <g opacity={0.5}>
+              <circle cx={x} cy={y - ph + pw * 0.55} r={pw * 0.42} fill={fg} />
+              <rect x={x - pw * 0.4} y={y - ph + pw * 0.9} width={pw * 0.8} height={ph - pw * 0.9} rx={pw * 0.2} fill={fg} />
+            </g>
+          );
+        })()}
+</svg>
     </div>
   );
 }
