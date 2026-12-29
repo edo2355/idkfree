@@ -191,4 +191,152 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     });
   });
 
+
+
+  // GET /events/:id/prediction — heurística de asistencia esperada
+  app.get('/events/:id/prediction', async (req: any, reply: any) => {
+    const { id } = req.params as { id: string };
+    try {
+      const evRes = await query('SELECT id, venue_id, name, event_date, status, category FROM events WHERE id = ?', [id]);
+      const ev = evRes.rows[0] as any;
+      if (!ev) return reply.code(404).send({ error: 'event_not_found' });
+
+      const ttRes = await query('SELECT capacity, sold, price FROM event_ticket_types WHERE event_id = ? AND is_active = 1', [id]);
+      const ticketTypes = ttRes.rows as any[];
+      const totalCapacity = ticketTypes.reduce((s, t) => s + (Number(t.capacity) || 0), 0);
+      const totalSold = ticketTypes.reduce((s, t) => s + (Number(t.sold) || 0), 0);
+
+      let venueCap = 0;
+      if (ev.venue_id) {
+        const vRes = await query('SELECT seated_capacity, standing_capacity, city, country FROM venues WHERE id = ?', [ev.venue_id]);
+        const v = vRes.rows[0] as any;
+        if (v) venueCap = (Number(v.seated_capacity) || 0) + (Number(v.standing_capacity) || 0);
+      }
+      const effectiveCapacity = totalCapacity > 0 ? totalCapacity : venueCap;
+
+      const category = (ev.category || 'other').toLowerCase();
+      const defaults: Record<string, number> = {
+        concert: 0.65, festival: 0.75, sports: 0.70, theater: 0.55, conference: 0.50, other: 0.55,
+      };
+      let baseRatio = defaults[category] ?? 0.55;
+
+      let histRatio: number | null = null;
+      try {
+        const histRes = await query(
+          `SELECT AVG(CAST(sold AS FLOAT) / NULLIF(capacity, 0)) AS ratio
+           FROM (
+             SELECT e.id, SUM(COALESCE(tt.sold,0)) AS sold, SUM(COALESCE(tt.capacity,0)) AS capacity
+             FROM events e JOIN event_ticket_types tt ON tt.event_id = e.id
+             WHERE LOWER(e.category) = ? AND e.status = 'published' AND e.event_date < datetime('now')
+             GROUP BY e.id
+           )`,
+          [category]
+        );
+        const r = (histRes.rows[0] as any)?.ratio;
+        if (r != null && !isNaN(Number(r))) {
+          histRatio = Number(r);
+          baseRatio = histRatio;
+        }
+      } catch {}
+
+      let confidence: 'low' | 'medium' | 'high' = 'low';
+      if (histRatio != null) confidence = 'high';
+      else if (effectiveCapacity > 0) confidence = 'medium';
+
+      let dowFactor = 1;
+      if (ev.event_date) {
+        const d = new Date(ev.event_date);
+        if (!isNaN(d.getTime())) {
+          const dow = d.getDay();
+          if (dow === 5 || dow === 6) dowFactor = 1.1;
+          else if (dow === 0 || dow === 1) dowFactor = 0.95;
+        }
+      }
+
+      let daysFactor = 1;
+      if (ev.event_date) {
+        const days = Math.max(0, (new Date(ev.event_date).getTime() - Date.now()) / 86400000);
+        if (days < 3) daysFactor = 0.85;
+        else if (days < 14) daysFactor = 0.95;
+        else if (days > 60) daysFactor = 1.05;
+      }
+
+      let priceFactor = 1;
+      if (ticketTypes.length) {
+        const avgPrice = ticketTypes.reduce((s, t) => s + (Number(t.price) || 0), 0) / ticketTypes.length;
+        if (avgPrice > 100) priceFactor = 0.9;
+        else if (avgPrice < 10) priceFactor = 1.05;
+      }
+
+      const predictedRatio = Math.min(1, Math.max(0, baseRatio * dowFactor * daysFactor * priceFactor));
+      const predictedAttendance = Math.round(effectiveCapacity * predictedRatio);
+      const soldPercent = effectiveCapacity > 0 ? Math.round((totalSold / effectiveCapacity) * 100) : 0;
+
+      return reply.send({
+        event_id: id,
+        event_name: ev.name,
+        effective_capacity: effectiveCapacity,
+        sold_so_far: totalSold,
+        sold_percent: soldPercent,
+        predicted_attendance: predictedAttendance,
+        predicted_ratio: Number(predictedRatio.toFixed(3)),
+        confidence,
+        factors: {
+          base_ratio: Number(baseRatio.toFixed(3)),
+          historical_ratio: histRatio,
+          day_of_week_factor: dowFactor,
+          days_until_factor: daysFactor,
+          price_factor: priceFactor,
+        },
+        note: 'Heurística basada en capacidad, categoría, histórico y fecha. No sustituye campaña de marketing.',
+      });
+    } catch (e: any) {
+      return reply.code(500).send({ error: e?.message || 'prediction_failed' });
+    }
+  });
+
+  // GET /system/verify — diagnóstico técnico (requiere x-admin-secret)
+  app.get('/system/verify', async (req: any, reply: any) => {
+    const secret = req.headers['x-admin-secret'];
+    if (!process.env.ADMIN_SECRET || secret !== process.env.ADMIN_SECRET) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    const checks: Array<{ name: string; ok: boolean; detail?: string }> = [];
+    const envKeys = [
+      'TURSO_DATABASE_URL','TURSO_AUTH_TOKEN','JWT_SECRET','QVAPAY_APP_ID','QVAPAY_APP_SECRET',
+      'GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GITHUB_CLIENT_ID','GITHUB_CLIENT_SECRET',
+      'CLOUDINARY_CLOUD_NAME','CLOUDINARY_API_KEY','CLOUDINARY_API_SECRET',
+      'MAILJET_API_KEY','MAILJET_SECRET_KEY','SENTRY_DSN','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN',
+      'TURNSTILE_SECRET_KEY','ADMIN_SECRET'
+    ];
+    for (const k of envKeys) {
+      checks.push({ name: `env:${k}`, ok: Boolean(process.env[k]), detail: process.env[k] ? 'set' : 'missing' });
+    }
+    try {
+      const dbRes = await query('SELECT 1 as ok');
+      checks.push({ name: 'db:connect', ok: dbRes.rows.length > 0 });
+    } catch (e: any) {
+      checks.push({ name: 'db:connect', ok: false, detail: e?.message });
+    }
+    try {
+      const migRes = await query('SELECT COUNT(*) as c FROM migrations');
+      const count = Number((migRes.rows[0] as any)?.c || 0);
+      checks.push({ name: 'db:migrations_count', ok: count > 0, detail: String(count) });
+      const lastRes = await query('SELECT name FROM migrations ORDER BY name DESC LIMIT 1');
+      checks.push({ name: 'db:last_migration', ok: true, detail: (lastRes.rows[0] as any)?.name || 'none' });
+    } catch (e: any) {
+      checks.push({ name: 'db:migrations', ok: false, detail: e?.message });
+    }
+    for (const t of ['events','event_tickets','event_ticket_types','orders','venues','users']) {
+      try {
+        const r = await query('SELECT name FROM sqlite_master WHERE type=? AND name=?', ['table', t]);
+        checks.push({ name: `table:${t}`, ok: r.rows.length > 0 });
+      } catch (e: any) {
+        checks.push({ name: `table:${t}`, ok: false, detail: e?.message });
+      }
+    }
+    const allOk = checks.every(c => c.ok);
+    return reply.send({ ok: allOk, checks, timestamp: new Date().toISOString() });
+  });
+
 }

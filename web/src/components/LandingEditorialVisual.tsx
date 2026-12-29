@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import StadiumBlueprint from './StadiumBlueprint';
 
 const ROTATE_DJ = true;
 const ROTATE_MS = 8000;
@@ -164,60 +165,7 @@ export default function LandingEditorialVisual() {
             }}
           />
 
-          <svg
-            viewBox="0 0 560 320"
-            className="relative z-10 w-full h-auto max-h-[260px]"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <line x1="280" y1="10" x2="280" y2="310" stroke="currentColor" strokeOpacity="0.18" strokeDasharray="2 4" />
-            <line x1="16" y1="160" x2="544" y2="160" stroke="currentColor" strokeOpacity="0.18" strokeDasharray="2 4" />
-
-            <g transform="translate(280 160)">
-              <ellipse cx="0" cy="0" rx="195" ry="120" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.85" />
-              <ellipse cx="0" cy="0" rx="166" ry="100" stroke="#E5482C" strokeWidth="2.6" strokeDasharray="16 7 4 7" />
-              <ellipse cx="0" cy="0" rx="136" ry="80" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.65" />
-              <ellipse cx="0" cy="0" rx="104" ry="60" stroke="#E5482C" strokeWidth="1.4" strokeOpacity="0.9" />
-              <ellipse cx="0" cy="0" rx="72" ry="40" stroke="currentColor" strokeWidth="1" strokeOpacity="0.5" />
-
-              {Array.from({ length: 12 }).map((_, i) => {
-                const a = (i * 30 * Math.PI) / 180;
-                return (
-                  <line
-                    key={i}
-                    x1={Math.cos(a) * 72}
-                    y1={Math.sin(a) * 40}
-                    x2={Math.cos(a) * 195}
-                    y2={Math.sin(a) * 120}
-                    stroke="currentColor"
-                    strokeOpacity={i % 2 === 0 ? 0.32 : 0.12}
-                    strokeWidth="1"
-                  />
-                );
-              })}
-
-              <rect x="-38" y="-20" width="76" height="40" rx="2" stroke="#E5482C" strokeWidth="1.8" fill="#E5482C" fillOpacity="0.14" />
-              <line x1="0" y1="-20" x2="0" y2="20" stroke="#E5482C" strokeWidth="1" />
-              <circle cx="0" cy="0" r="7" stroke="#E5482C" strokeWidth="1" />
-
-              {Array.from({ length: 16 }).map((_, idx) => {
-                const angle = ((idx * 20 - 90) * Math.PI) / 180;
-                return (
-                  <circle key={idx} cx={Math.cos(angle) * 152} cy={Math.sin(angle) * 92} r="2.2" fill="#E5482C" />
-                );
-              })}
-            </g>
-
-            <text x="20" y="24" fontSize="7.5" fontFamily="monospace" fill="currentColor" fillOpacity="0.6">
-              PLANO 01 // BOWL + STAGE
-            </text>
-            <text x="410" y="302" fontSize="7.5" fontFamily="monospace" fill="#E5482C">
-              VENUEKIT 0.15 // SEATMAP
-            </text>
-            <text x="20" y="302" fontSize="7.5" fontFamily="monospace" fill="currentColor" fillOpacity="0.55">
-              #IDKfreeUnderground · CUBA
-            </text>
-          </svg>
+          <StadiumBlueprint className="relative z-10 w-full h-auto max-h-[260px]" />
         </div>
       </div>
 
