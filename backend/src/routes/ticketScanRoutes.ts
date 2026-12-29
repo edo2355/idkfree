@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { query } from '../db/pool.js';
+import { verifyTotp } from '../services/qr.js';
 import { requireAuth } from '../middleware/auth.js';
 
 export async function ticketScanRoutes(app: FastifyInstance) {

@@ -11,6 +11,7 @@ export default function EventDetail() {
   const token = useAuthStore((s) => s.token);
 
   const [event, setEvent] = useState<any>(null);
+  const [availMap, setAvailMap] = useState<Record<string, number>>({});
   const [types, setTypes] = useState<any[]>([]);
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -25,6 +26,23 @@ export default function EventDetail() {
       .catch(() => setEvent(null))
       .finally(() => setLoading(false));
   }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const r = await fetch(`${API_BASE}/events/${id}/availability`);
+        if (!r.ok) return;
+        const d = await r.json();
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        (d.availability || []).forEach((a: any) => { map[a.ticket_type_id] = a.available; });
+        setAvailMap(map);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [id]);
+
 
   const buy = async (tt: any) => {
     if (!token) { navigate('/login'); return; }

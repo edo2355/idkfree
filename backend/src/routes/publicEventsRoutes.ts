@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { query } from '../db/pool.js';
 import { redis } from '../services/upstash.js';
-import { signQr } from '../services/qr.js';
+import { signQr , buildQrDisplay } from '../services/qr.js';
 import { audit } from '../services/audit.js';
 import { reserveHold, releaseHold, getActiveHolds } from '../services/holds.js';
 import { createInvoice } from '../services/qvapayService.js';
@@ -220,7 +220,9 @@ export async function publicEventsRoutes(app: FastifyInstance) {
          WHERE t.buyer_id = ? AND t.paid_at IS NOT NULL ORDER BY t.created_at DESC LIMIT 100`,
         [req.userId]
       );
-      return reply.send({ tickets: res.rows });
+      const _now = Date.now();
+      const tickets = (res.rows as any[]).map((t) => ({ ...t, qr_display: t.qr_payload ? buildQrDisplay(t.qr_payload, _now) : null }));
+      return reply.send({ tickets });
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });
 
@@ -458,6 +460,50 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       });
     } catch (e: any) {
       return reply.code(500).send({ error: e?.message || 'availability_failed' });
+    }
+  });
+
+
+
+  // GET /tickets/qr-bulk
+  app.get('/tickets/qr-bulk', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    try {
+      const res = await query(
+        `SELECT id, qr_payload, scanned_at FROM event_tickets
+         WHERE buyer_id = ? AND paid_at IS NOT NULL AND scanned_at IS NULL LIMIT 200`,
+        [req.userId]
+      );
+      const now = Date.now();
+      const tickets = (res.rows as any[]).map((t) => ({
+        id: t.id,
+        qr_display: t.qr_payload ? buildQrDisplay(t.qr_payload, now) : null,
+        scanned_at: t.scanned_at,
+      }));
+      return reply.send({ tickets, generated_at: new Date(now).toISOString() });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message || 'qr_bulk_failed' }); }
+  });
+
+
+
+  // POST /admin/mark-order-paid — solo para tests (KYC bloqueado)
+  app.post('/admin/mark-order-paid', async (req: any, reply: any) => {
+    const secret = req.headers['x-admin-secret'];
+    if (!process.env.ADMIN_SECRET || secret !== process.env.ADMIN_SECRET) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    const { order_id } = req.body as any;
+    if (!order_id) return reply.code(400).send({ error: 'order_id requerido' });
+    try {
+      await query("UPDATE orders SET status = 'paid', paid_at = datetime('now') WHERE id = ?", [order_id]);
+      await query("UPDATE event_tickets SET paid_at = datetime('now') WHERE order_id = ?", [order_id]);
+      const oRes = await query("SELECT item_id, quantity FROM orders WHERE id = ?", [order_id]);
+      const o: any = oRes.rows[0];
+      if (o && o.item_id && o.quantity) {
+        await query("UPDATE event_ticket_types SET sold = sold + ? WHERE id = ?", [o.quantity, o.item_id]);
+      }
+      return reply.send({ ok: true, order_id });
+    } catch (e: any) {
+      return reply.code(500).send({ error: e?.message || 'mark_paid_failed' });
     }
   });
 

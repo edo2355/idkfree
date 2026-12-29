@@ -16,3 +16,26 @@ export function verifyQr(payload: string, sig: string | null | undefined): boole
     return false;
   }
 }
+
+
+// ── TOTP (SHA1, 6 dígitos, 30s) ──────────────────────────────
+export function computeTotp(payload: string, timestampMs: number = Date.now()): string {
+  const counter = Math.floor(timestampMs / 30000);
+  const hmac = crypto.createHmac('sha1', SECRET).update(`${payload}:${counter}`).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) | ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
+  return String(binary % 1000000).padStart(6, '0');
+}
+
+export function verifyTotp(payload: string, totp: string, toleranceWindows: number = 1): boolean {
+  if (!totp || totp.length !== 6 || !/^\d{6}$/.test(totp)) return false;
+  const now = Date.now();
+  for (let w = -toleranceWindows; w <= toleranceWindows; w++) {
+    if (computeTotp(payload, now + w * 30000) === totp) return true;
+  }
+  return false;
+}
+
+export function buildQrDisplay(payload: string, ts: number = Date.now()): string {
+  return `${payload}:${computeTotp(payload, ts)}`;
+}
