@@ -97,8 +97,8 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
         transform: { x: W / 2, y: H / 2, rotation: 0 },
         width: W * 0.92,
         height: H * 0.92,
-        curve: data.container_shape === 'capsule' ? 160 : 140,
-        placeType: null,
+        curve: data.event_kind === 'sports' ? 0 : (data.container_shape === 'capsule' ? 160 : 140),
+        placeType: { ref: '__container__', name: data.event_kind === 'sports' ? 'Cancha' : 'Recinto' } as any,
       } as Element);
     }
 
@@ -113,7 +113,7 @@ const __sortedLevels = Array.from(__zonesByLevel.keys()).sort((a, b) => a - b);
 const __domPat = curves.find((cc: any) => cc.pattern)?.pattern || 'straight';
 const __isRadialP = __domPat === 'radial_sectors';
 const __isRingP = __domPat === 'arcs' || __domPat === 'bowl_360' || __domPat === 'fan' || __domPat === 'fan_with_center';
-const __isFullRingP = __domPat === 'bowl_360';
+const __isFullRingP = __domPat === 'bowl_360' || __isRadialP || (__domPat === 'fan_with_center' && stageConfig.position === 'center');
 const __arcSpan = __isFullRingP ? Math.PI * 2 : Math.PI * 1.25;
 const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
 
@@ -176,7 +176,7 @@ const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
         width: cellW * 0.8,
         height: cellH * 0.8,
         curve: 0,
-        placeType: null,
+        placeType: { ref: zone.id, name: zone.name } as any,
       } as Element);
     } else if (isTable) {
       const nRows = rowConf?.row_count || 3;

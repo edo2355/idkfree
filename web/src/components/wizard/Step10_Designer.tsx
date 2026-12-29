@@ -127,7 +127,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
               <VenueDesigner
                 layout={layout}
                 theme={theme}
-                placeTypes={placeTypes}
+                placeTypes={[...placeTypes, { ref: '__container__', label: data.event_kind === 'sports' ? 'Cancha' : 'Recinto', color: data.event_kind === 'sports' ? '#10b981' : '#94a3b8', accepts: 'zone' } as PlaceTypeOption]}
                 onChange={(next: any) => setLayout(next)}
               />
             </div>
