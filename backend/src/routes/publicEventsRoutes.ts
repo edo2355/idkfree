@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { query } from '../db/pool.js';
+import { createInvoice } from '../services/qvapayService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { randomUUID } from 'crypto';
 
@@ -83,7 +84,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       if (quantity > (tt.max_per_order || 10)) return reply.code(400).send({ error: `Máximo ${tt.max_per_order}` });
 
       const ev = await query(
-        `SELECT e.id, e.organizer_id, e.venue_id, v.name as venue_name
+        `SELECT e.id, e.name, e.organizer_id, e.venue_id, v.name as venue_name
          FROM events e LEFT JOIN venues v ON e.venue_id = v.id WHERE e.id = ?`,
         [req.params.id]
       );
@@ -92,9 +93,9 @@ export async function publicEventsRoutes(app: FastifyInstance) {
       const orderId = randomUUID();
 
       await query(
-        `INSERT INTO orders (id, buyer_id, seller_id, item_id, amount, status)
-         VALUES (?, ?, ?, ?, ?, 'pending')`,
-        [orderId, req.userId, e.organizer_id || 'unknown', ticket_type_id, total]
+        `INSERT INTO orders (id, buyer_id, seller_id, item_id, amount, quantity, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+        [orderId, req.userId, e.organizer_id || 'unknown', ticket_type_id, total, Number(quantity)]
       );
 
       const ticketIds: string[] = [];
@@ -103,20 +104,44 @@ export async function publicEventsRoutes(app: FastifyInstance) {
         const qr = `TKT-${tid}`;
         await query(
           `INSERT INTO event_tickets
-            (id, event_id, buyer_id, venue_id, venue_name, section_name, row_name, seat_label, seat_type, price, currency, qr_payload)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (id, event_id, buyer_id, venue_id, venue_name, section_name, row_name, seat_label, seat_type, price, currency, qr_payload, order_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [tid, e.id, req.userId, e.venue_id || '', e.venue_name || '', tt.name, 'GA', `GA-${i+1}`, 'general',
-           Number(tt.price), tt.currency || 'USD', qr]
+           Number(tt.price), tt.currency || 'USD', qr, orderId]
         );
         ticketIds.push(tid);
       }
 
       await query('UPDATE event_ticket_types SET sold = sold + ? WHERE id = ?', [quantity, ticket_type_id]);
 
+      // Crear invoice QvaPay (remote_id = orderId para webhook directo)
+      let payment_url: string | undefined;
+      let remote_id: string | undefined;
+      try {
+        const desc = `Ticket · ${e.name || 'Evento'} · ${quantity}x ${tt.name}`;
+        const inv: any = await createInvoice(req.userId, total, desc, orderId);
+        payment_url = inv?.url;
+        remote_id = inv?.remoteId || orderId;
+        await query(
+          `UPDATE orders SET payment_ref = ?, payment_provider = 'qvapay' WHERE id = ?`,
+          [remote_id, orderId]
+        );
+      } catch (err: any) {
+        console.error('[purchase] QvaPay createInvoice falló:', err?.message || err);
+      }
+
       return reply.code(201).send({
-        success: true, order_id: orderId, total, currency: tt.currency || 'USD',
-        ticket_ids: ticketIds, payment_status: 'pending',
-        note: 'Integración de pago pendiente (QvaPay). Por ahora order = pending.'
+        success: true,
+        order_id: orderId,
+        total,
+        currency: tt.currency || 'USD',
+        ticket_ids: ticketIds,
+        payment_status: 'pending',
+        payment_url,
+        payment_provider: payment_url ? 'qvapay' : undefined,
+        note: payment_url
+          ? 'Redirigí al comprador a payment_url para pagar en QvaPay'
+          : 'No se pudo crear invoice QvaPay; reintentar o contactar soporte'
       });
     } catch (e: any) { return reply.code(500).send({ error: e.message }); }
   });

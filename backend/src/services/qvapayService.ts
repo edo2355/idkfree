@@ -5,10 +5,10 @@ const QVAPAY_APP_ID = process.env.QVAPAY_APP_ID || '';
 const QVAPAY_APP_SECRET = process.env.QVAPAY_APP_SECRET || '';
 const QVAPAY_API_URL = 'https://api.qvapay.com/v2';
 
-export async function createInvoice(userId: string | undefined, amount: number, description: string) {
+export async function createInvoice(userId: string | undefined, amount: number, description: string, customRemoteId?: string) {
   // 🛡️ Blindaje: Si userId llega undefined, usamos uno por defecto para no romper
   const safeUserId = userId || 'anonymous-user';
-  const remoteId = `IDK-${Date.now()}-${safeUserId.slice(0, 5)}`;
+  const remoteId = customRemoteId || `IDK-${Date.now()}-${safeUserId.slice(0, 5)}`;
 
   try {
     const response = await fetch(`${QVAPAY_API_URL}/create_invoice`, {
@@ -39,10 +39,68 @@ export async function createInvoice(userId: string | undefined, amount: number, 
 
 export async function handleWebhook(payload: any) {
   const { status, remote_id } = payload;
-  if (status === 'paid' || status === 'completed') {
-    await query(`UPDATE transactions SET status = 'completed' WHERE remote_id = $1`, [remote_id]);
-    console.log(`✅ Pago completado para: ${remote_id}`);
+  const s = String(status || '').toLowerCase();
+
+  if (s === 'paid' || s === 'completed' || s === 'success') {
+    // 1) transacción
+    try {
+      await query(`UPDATE transactions SET status = 'completed' WHERE remote_id = $1`, [remote_id]);
+    } catch (e) { console.error('tx update', e); }
+
+    // 2) orden + tickets (remote_id == orderId cuando creamos invoice con customRemoteId)
+    try {
+      const orderRes = await query(
+        `SELECT id, item_id, quantity FROM orders WHERE id = $1`,
+        [remote_id]
+      );
+      const order: any = orderRes.rows[0];
+      if (order) {
+        await query(
+          `UPDATE orders SET status = 'paid', paid_at = datetime('now') WHERE id = $1`,
+          [remote_id]
+        );
+        await query(
+          `UPDATE event_tickets SET paid_at = datetime('now') WHERE order_id = $1`,
+          [remote_id]
+        );
+        console.log(`✅ Orden ${remote_id} PAGADA (${order.quantity} tickets)`);
+      } else {
+        console.log(`⚠️  Webhook paid para ${remote_id} pero no existe orden`);
+      }
+    } catch (e) {
+      console.error('order update', e);
+    }
     return true;
   }
+
+  if (s === 'cancelled' || s === 'failed' || s === 'expired') {
+    try {
+      await query(`UPDATE transactions SET status = 'failed' WHERE remote_id = $1`, [remote_id]);
+    } catch (e) { console.error('tx fail', e); }
+
+    try {
+      const orderRes = await query(
+        `SELECT id, item_id, quantity FROM orders WHERE id = $1`,
+        [remote_id]
+      );
+      const order: any = orderRes.rows[0];
+      if (order) {
+        await query(`UPDATE orders SET status = 'failed' WHERE id = $1`, [remote_id]);
+        const qty = Number(order.quantity) || 0;
+        if (qty > 0 && order.item_id) {
+          await query(
+            `UPDATE event_ticket_types SET sold = CASE WHEN sold >= ? THEN sold - ? ELSE 0 END WHERE id = ?`,
+            [qty, qty, order.item_id]
+          );
+        }
+        await query(`DELETE FROM event_tickets WHERE order_id = $1`, [remote_id]);
+        console.log(`❌ Orden ${remote_id} FALLIDA — sold liberado (${qty}), tickets pendientes borrados`);
+      }
+    } catch (e) {
+      console.error('order fail', e);
+    }
+    return false;
+  }
+
   return false;
 }
