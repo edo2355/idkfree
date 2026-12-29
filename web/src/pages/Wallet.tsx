@@ -56,7 +56,7 @@ export default function Wallet() {
                 </div>
                 <div className="flex flex-col items-center gap-2 shrink-0">
                   <div className="bg-white p-2 rounded-lg">
-                    <QRCode value={t.qr_payload || t.id} size={100} />
+                    <QRCode value={(t as any).qr_display || t.qr_payload || t.id} size={100} />
                   </div>
                   <span className="text-[10px] font-mono text-gray-500">
                     {t.scanned_at ? '✓ USADO' : 'VÁLIDO'}
