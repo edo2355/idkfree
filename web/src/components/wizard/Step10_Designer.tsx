@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { VenueDesigner } from 'venuekit/react';
 import VenueSection from './VenueSection';
+import VenueEditor from './VenueEditor';
 import Step10_DataPanel from './Step10_DataPanel';
 import type { PlaceTypeOption } from 'venuekit';
 import { WizardData, API_BASE } from '../../data/venuePresets';
@@ -49,6 +50,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [view, setView] = useState<'plan' | 'section'>('plan');
+  const [editorMode, setEditorMode] = useState<'svg' | 'legacy'>('svg');
   const [showCirculation, setShowCirculation] = useState(false);
 
   const placeTypes: PlaceTypeOption[] = useMemo(() => {
@@ -105,6 +107,11 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
 
   return (
     <div className={`space-y-4 p-4 rounded-xl ${theme === 'dark' ? 'bg-[#0a0a0a] text-white' : 'bg-white text-gray-900'}`}>
+      <div className="floating-toggle fixed top-24 right-4 z-40 rounded-lg border shadow-md flex" style={{ background: theme === 'dark' ? '#0a0a0a' : '#fff', borderColor: theme === 'dark' ? '#222' : '#e5e7eb' }}>
+        <button onClick={() => setEditorMode('svg')} className={`px-3 py-1.5 text-xs font-medium rounded-l-lg ${editorMode === 'svg' ? 'bg-blue-600 text-white' : 'bg-transparent'}`}>SVG</button>
+        <button onClick={() => setEditorMode('legacy')} className={`px-3 py-1.5 text-xs font-medium rounded-r-lg ${editorMode === 'legacy' ? 'bg-blue-600 text-white' : 'bg-transparent'}`}>Legacy</button>
+      </div>
+      
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold mb-1">Editor visual del recinto</h2>
@@ -147,7 +154,10 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
         {view === 'plan' ? (
           <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={fullscreen ? { position: 'fixed' as const, inset: 0, zIndex: 9999, background: theme === 'dark' ? '#0a0a0a' : '#fff', padding: 20 } : { height: '72vh', minHeight: 420 }}>
             <div className="w-full h-full">
-              <VenueDesigner
+              {editorMode === 'svg' ? (
+            <VenueEditor data={data} theme={theme} />
+          ) : (
+            <VenueDesigner
                 layout={layout}
                 theme={theme}
                 placeTypes={[...placeTypes, { ref: '__container__', label: data.event_kind === 'sports' ? 'Cancha' : 'Recinto', color: data.event_kind === 'sports' ? '#10b981' : '#94a3b8', accepts: 'zone' } as PlaceTypeOption]}
@@ -181,6 +191,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
               suggestedSrc: bgSrc,
             }}
               />
+          )}
             </div>
           </div>
         ) : (
