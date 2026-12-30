@@ -433,4 +433,23 @@ export async function venueLayoutsRoutes(app: FastifyInstance) {
       return reply.code(500).send({ error: e.message });
     }
   });
+
+
+  app.get('/venues/layouts/by-event/:eventId', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
+    const { eventId } = req.params as { eventId: string };
+    try {
+      const res = await query(
+        `SELECT id, wizard_step, data_json, layout_json FROM venue_layouts WHERE event_id = ? AND owner_id = ? ORDER BY updated_at DESC LIMIT 1`,
+        [eventId, req.userId]
+      );
+      if (!res.rows.length) return reply.code(404).send({ error: 'no_layout' });
+      const r: any = res.rows[0];
+      return reply.send({
+        id: r.id,
+        wizard_step: r.wizard_step || 0,
+        data: r.data_json ? (typeof r.data_json === 'string' ? JSON.parse(r.data_json) : r.data_json) : null,
+        layout: r.layout_json ? (typeof r.layout_json === 'string' ? JSON.parse(r.layout_json) : r.layout_json) : null,
+      });
+    } catch (e: any) { return reply.code(500).send({ error: e?.message }); }
+  });
 }

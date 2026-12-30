@@ -53,7 +53,28 @@ export default function OrganizerWizard() {
           }
         }
         // create new draft
-        const created = await createLayoutDraft(token, { event_id: eventId });
+        if (eventId) {
+        try {
+          const _r = await fetch(`${API_BASE}/venues/layouts/by-event/${eventId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (_r.ok) {
+            const found = await _r.json();
+            if (found && found.id) {
+              setLayoutId(found.id);
+              const _rs = found.wizard_step || 0;
+              const _cs = _rs >= 10 ? 10 : _rs;
+              setStep(_cs);
+              if (found.data) setData(found.data);
+              if (found.layout) setGeneratedLayout(found.layout);
+              setLoading(false);
+              navigate(`/organizer/wizard/${eventId}/${found.id}`, { replace: true });
+              return;
+            }
+          }
+        } catch {}
+      }
+      const created = await createLayoutDraft(token, { event_id: eventId });
         if (!created) {
           setError('No se pudo crear el layout. Intenta de nuevo.');
           setLoading(false);
@@ -240,7 +261,19 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
             layoutId={layoutId}
             eventName={data.event_subtype || data.event_kind || 'Mi recinto'}
             onBack={goBack}
-            onCompleted={(layout) => {
+            onCompleted={async (layout) => {
+              try {
+                if (layoutId) {
+                  const saved = await getLayout(token, layoutId);
+                  if (saved && saved.layout && (saved.layout.elements?.length || 0) > 0 && (saved.wizard_step || 0) >= 10) {
+                    const regen = window.confirm('Ya existe un plano editado. Regenerar desde cuestionario?
+
+OK = regenerar (borra cambios)
+Cancelar = mantener actual');
+                    if (!regen) { setGeneratedLayout(saved.layout); setStep(10); return; }
+                  }
+                }
+              } catch {}
               setGeneratedLayout(layout);
               setStep(10);
             }}
