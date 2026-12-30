@@ -266,10 +266,7 @@ const goBack = () => { if (step > 0) setStep(step - 1); };
                 if (layoutId) {
                   const saved = await getLayout(token, layoutId);
                   if (saved && saved.layout && (saved.layout.elements?.length || 0) > 0 && (saved.wizard_step || 0) >= 10) {
-                    const regen = window.confirm('Ya existe un plano editado. Regenerar desde cuestionario?
-
-OK = regenerar (borra cambios)
-Cancelar = mantener actual');
+                    const regen = window.confirm('Ya existe un plano editado. Regenerar desde cuestionario? OK=regenerar Cancelar=mantener');
                     if (!regen) { setGeneratedLayout(saved.layout); setStep(10); return; }
                   }
                 }
