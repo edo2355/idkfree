@@ -218,7 +218,7 @@ const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
       const blockH = seatRows * spY;
       const fitScale = Math.min(2, (cellW * 0.95) / Math.max(blockW, 1), (cellH * 0.95) / Math.max(blockH, 1));
       const _scaleMod = (__isRingP || __isRadialP) ? 0.65 : 1;
-      const scale = Math.max(0.5, Math.min(2, fitScale * _scaleMod));
+      const scale = Math.max(0.2, Math.min(2, fitScale * _scaleMod));
       const dir = rowConf?.direction || 'ltr';
       const startLabel = rowConf?.start_label || 'A';
 

@@ -17,6 +17,7 @@ interface Props {
 export default function Step10_Designer({ data, layoutId, eventName, initialLayout, onBack }: Props) {
   const token = useAuthStore((s) => s.token);
   const [layout, setLayout] = useState<any>(() => initialLayout || wizardToLayout(data, eventName || 'Mi recinto'));
+  const [lockedSeats, setLockedSeats] = useState<Set<string>>(new Set());
   // ── Tema (claro/oscuro) sincronizado con la app ──
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof document === 'undefined') return 'light';
@@ -38,7 +39,18 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     const obs = new MutationObserver(detect);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    return () => obs.disconnect();
+  
+  useEffect(() => {
+    if (!token || !layoutId) return;
+    const mm = window.location.pathname.match(/wizard\/([a-f0-9-]{36})/);
+    if (!mm) return;
+    fetch(`${API_BASE}/events/${mm[1]}/locked-seats`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.seat_labels) setLockedSeats(new Set(d.seat_labels)); })
+      .catch(() => {});
+  }, [token, layoutId]);
+
+  return () => obs.disconnect();
   }, []);
 
   const [saving, setSaving] = useState(false);
@@ -129,6 +141,7 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
                 theme={theme}
                 placeTypes={[...placeTypes, { ref: '__container__', label: data.event_kind === 'sports' ? 'Cancha' : 'Recinto', color: data.event_kind === 'sports' ? '#10b981' : '#94a3b8', accepts: 'zone' } as PlaceTypeOption]}
                 onChange={(next: any) => setLayout(next)}
+            lockedUnitIds={lockedSeats}
               />
             </div>
           </div>
