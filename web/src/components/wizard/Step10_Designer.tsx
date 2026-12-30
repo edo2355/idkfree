@@ -155,7 +155,15 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
           <div className={`${theme === 'dark' ? 'bg-[#0a0a0a] border-[#222]' : 'bg-white border-gray-200'} border rounded-xl overflow-hidden relative`} style={fullscreen ? { position: 'fixed' as const, inset: 0, zIndex: 9999, background: theme === 'dark' ? '#0a0a0a' : '#fff', padding: 20 } : { height: '72vh', minHeight: 420 }}>
             <div className="w-full h-full">
               {editorMode === 'svg' ? (
-            <VenueEditor data={data} theme={theme} />
+            <VenueEditor
+              data={editData}
+              theme={theme}
+              onChange={(patch: any) => {
+                const next = { ...editData, ...patch };
+                setEditData(next);
+                setLayout(wizardToLayout(next, eventName || 'Mi recinto'));
+              }}
+            />
           ) : (
             <VenueDesigner
                 layout={layout}

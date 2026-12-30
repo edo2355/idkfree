@@ -1,18 +1,39 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { containerOutline, ringPath, wedgePath, innerFraction, rectPath } from '../../data/zoneGeometry';
 
 const VW = 900, VH = 560, PAD_X = 60, PAD_Y = 40;
 
-interface Props { data: any; theme: 'light' | 'dark'; }
+interface Props {
+  data: any;
+  theme: 'light' | 'dark';
+  onChange?: (patch: any) => void;
+}
 
-export default function VenueEditor({ data, theme }: Props) {
+interface ZoneShape {
+  zone: any;
+  path: string;
+  color: string;
+  label: { x: number; y: number };
+  seats: Array<{ x: number; y: number }>;
+}
+
+interface ExitPos {
+  x: number;
+  y: number;
+  type: string;
+}
+
+export default function VenueEditor({ data, theme, onChange }: Props) {
   const isDark = theme === 'dark';
   const bg = isDark ? '#0a0a0a' : '#ffffff';
   const fg = isDark ? '#f2f2f3' : '#111827';
   const muted = isDark ? '#a3a3aa' : '#6b7280';
   const border = isDark ? '#26262b' : '#e5e7eb';
+  const fieldBg = isDark ? '#141418' : '#f9fafb';
   const stageStroke = '#FF5A5F';
   const stageFill = isDark ? 'rgba(255,90,95,0.18)' : 'rgba(255,90,95,0.12)';
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const model = useMemo(() => {
     const dims = data.container_dimensions || { width_m: 25, height_m: 20 };
@@ -33,8 +54,7 @@ export default function VenueEditor({ data, theme }: Props) {
     const isRadial = dominant === 'radial_sectors';
     const isFan = dominant === 'fan' || dominant === 'fan_with_center';
 
-    type ZS = { zone: any; path: string; color: string; label: { x: number; y: number }; seats: Array<{ x: number; y: number }> };
-    const zshapes: ZS[] = [];
+    const zshapes: ZoneShape[] = [];
 
     if (isRing && zones.length > 0) {
       const available = 1 - innerT, tPer = available / zones.length;
@@ -106,40 +126,169 @@ export default function VenueEditor({ data, theme }: Props) {
       else if (stagePos === 'back') stageY = top + drawH * 0.92 - stageH;
       else if (stagePos === 'thrust') stageY = top + drawH * 0.04;
     }
-    const exits = (data.exits || []).map((ex: any) => ({ x: left + (ex.x_pct / 100) * drawW, y: top + (ex.y_pct / 100) * drawH, type: ex.type || 'main' }));
+    const exits: ExitPos[] = (data.exits || []).map((ex: any) => ({
+      x: left + (ex.x_pct / 100) * drawW,
+      y: top + (ex.y_pct / 100) * drawH,
+      type: ex.type || 'main',
+    }));
 
-    return { shape, cx, cy, drawW, drawH, zones: zshapes, stage: { x: stageX, y: stageY, w: stageW, h: stageH, isSports }, exits, containerPath: containerOutline(shape, cx, cy, drawW, drawH) };
+    return {
+      shape, cx, cy, drawW, drawH,
+      zones: zshapes,
+      stage: { x: stageX, y: stageY, w: stageW, h: stageH, isSports },
+      exits,
+      containerPath: containerOutline(shape, cx, cy, drawW, drawH),
+    };
   }, [data]);
 
-  const zs = data.zones || [];
+  const zones = data.zones || [];
+  const selectedZone = zones.find((z: any) => z.id === selectedId);
+  const selectedRow = (data.rows || []).find((r: any) => r.zone_id === selectedId);
+
+  const updateZone = (id: string, patch: any) => {
+    if (!onChange) return;
+    const next = zones.map((z: any) => z.id === id ? { ...z, ...patch } : z);
+    onChange({ zones: next });
+  };
+  const updateRow = (zoneId: string, patch: any) => {
+    if (!onChange) return;
+    const rows = data.rows || [];
+    const exists = rows.some((r: any) => r.zone_id === zoneId);
+    const next = exists
+      ? rows.map((r: any) => r.zone_id === zoneId ? { ...r, ...patch } : r)
+      : [...rows, { zone_id: zoneId, row_count: 8, seats_per_row: 16, ...patch }];
+    onChange({ rows: next });
+  };
+  const addZone = () => {
+    if (!onChange) return;
+    const id = 'z_' + Math.random().toString(36).slice(2, 8);
+    const next = [...zones, { id, name: `Zona ${zones.length + 1}`, color: '#3B82F6', level: 1, seating_type: 'fixed' }];
+    onChange({ zones: next });
+    setSelectedId(id);
+  };
+  const deleteZone = (id: string) => {
+    if (!onChange) return;
+    onChange({
+      zones: zones.filter((z: any) => z.id !== id),
+      rows: (data.rows || []).filter((r: any) => r.zone_id !== id),
+      curves: (data.curves || []).filter((c: any) => c.zone_id !== id),
+    });
+    setSelectedId(null);
+  };
+
   const wM = data.container_dimensions?.width_m || 25, hM = data.container_dimensions?.height_m || 20;
 
   return (
     <div className="w-full relative" style={{ background: bg }}>
       <div className="flex items-center justify-between px-3 py-2 border-b" style={{ borderColor: border }}>
         <span className="text-xs font-mono uppercase tracking-wider" style={{ color: muted }}>
-          {model.shape}{zs.length > 0 ? ` · ${zs.length} zona${zs.length === 1 ? '' : 's'}` : ''}
+          {model.shape}{zones.length > 0 ? ` · ${zones.length} zona${zones.length === 1 ? '' : 's'}` : ''}
         </span>
-        <span className="text-xs font-mono uppercase tracking-wider" style={{ color: muted }}>{wM}m × {hM}m</span>
+        <div className="flex items-center gap-2">
+          <button onClick={addZone} className="text-xs px-2 py-1 rounded border" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Zona</button>
+          {selectedZone && (
+            <button onClick={() => deleteZone(selectedZone.id)} className="text-xs px-2 py-1 rounded border text-red-500" style={{ borderColor: border, background: fieldBg }}>Eliminar</button>
+          )}
+          <span className="text-xs font-mono uppercase tracking-wider" style={{ color: muted }}>{wM}m × {hM}m</span>
+        </div>
       </div>
+
       <svg viewBox={`0 0 ${VW} ${VH}`} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '70vh' }} preserveAspectRatio="xMidYMid meet">
         <path d={model.containerPath} fill={isDark ? 'rgba(59,130,246,0.04)' : 'rgba(59,130,246,0.03)'} stroke="#3b82f6" strokeWidth={2} strokeDasharray="8 6" />
-        {model.zones.map((z, i) => (
-          <g key={i}>
-            <path d={z.path} fill={z.color} fillOpacity={0.16} stroke={z.color} strokeWidth={1.5} />
-            {z.seats.map((s, j) => <circle key={j} cx={s.x} cy={s.y} r={1.8} fill={z.color} fillOpacity={0.85} />)}
-            <text x={z.label.x} y={z.label.y} textAnchor="middle" fontSize={11} fontWeight={600} fill={fg} style={{ paintOrder: 'stroke', stroke: bg, strokeWidth: 4 }}>{z.zone.name}</text>
-          </g>
-        ))}
-        <rect x={model.stage.x} y={model.stage.y} width={model.stage.w} height={model.stage.h} rx={8} fill={stageFill} stroke={stageStroke} strokeWidth={2} />
-        <text x={model.stage.x + model.stage.w / 2} y={model.stage.y + model.stage.h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={stageStroke}>{model.stage.isSports ? 'CANCHA' : 'ESCENARIO'}</text>
-        {model.exits.map((e, i) => (
-          <g key={i}>
+        {model.zones.map((z: ZoneShape, i: number) => {
+          const isSel = z.zone.id === selectedId;
+          return (
+            <g key={i} onClick={() => setSelectedId(z.zone.id)} style={{ cursor: 'pointer' }}>
+              <path d={z.path} fill={z.color} fillOpacity={isSel ? 0.28 : 0.16} stroke={z.color} strokeWidth={isSel ? 3 : 1.5} />
+              {z.seats.map((s: { x: number; y: number }, j: number) => (
+                <circle key={j} cx={s.x} cy={s.y} r={1.8} fill={z.color} fillOpacity={0.85} pointerEvents="none" />
+              ))}
+              <text x={z.label.x} y={z.label.y} textAnchor="middle" fontSize={11} fontWeight={600} fill={fg} style={{ paintOrder: 'stroke', stroke: bg, strokeWidth: 4, pointerEvents: 'none' }}>{z.zone.name}</text>
+            </g>
+          );
+        })}
+        <rect x={model.stage.x} y={model.stage.y} width={model.stage.w} height={model.stage.h} rx={8} fill={stageFill} stroke={stageStroke} strokeWidth={2} pointerEvents="none" />
+        <text x={model.stage.x + model.stage.w / 2} y={model.stage.y + model.stage.h / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={stageStroke} pointerEvents="none">{model.stage.isSports ? 'CANCHA' : 'ESCENARIO'}</text>
+        {model.exits.map((e: ExitPos, i: number) => (
+          <g key={i} pointerEvents="none">
             <rect x={e.x - 8} y={e.y - 8} width={16} height={16} rx={3} fill={bg} stroke={fg} strokeWidth={1.5} />
             <text x={e.x} y={e.y + 3} textAnchor="middle" fontSize={9} fontWeight={700} fill={fg}>{e.type === 'stage' ? 'S' : '↑'}</text>
           </g>
         ))}
       </svg>
+
+      {selectedZone && (
+        <div className="border-t p-3 space-y-2" style={{ borderColor: border, background: bg, color: fg }}>
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: muted }}>Inspector · {selectedZone.name}</div>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Nombre</span>
+              <input
+                key={selectedZone.id}
+                defaultValue={selectedZone.name || ''}
+                onBlur={(e) => updateZone(selectedZone.id, { name: e.target.value })}
+                className="border rounded px-2 py-1"
+                style={{ background: fieldBg, borderColor: border, color: fg }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Color</span>
+              <input
+                type="color"
+                value={selectedZone.color || '#3B82F6'}
+                onChange={(e) => updateZone(selectedZone.id, { color: e.target.value })}
+                className="border rounded h-8 cursor-pointer"
+                style={{ borderColor: border, background: fieldBg }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Filas</span>
+              <input
+                type="number" min={1} max={30}
+                value={selectedRow?.row_count ?? 8}
+                onChange={(e) => updateRow(selectedZone.id, { row_count: Number(e.target.value) })}
+                className="border rounded px-2 py-1"
+                style={{ background: fieldBg, borderColor: border, color: fg }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Asientos/fila</span>
+              <input
+                type="number" min={1} max={80}
+                value={selectedRow?.seats_per_row ?? 16}
+                onChange={(e) => updateRow(selectedZone.id, { seats_per_row: Number(e.target.value) })}
+                className="border rounded px-2 py-1"
+                style={{ background: fieldBg, borderColor: border, color: fg }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Nivel</span>
+              <input
+                type="number" min={1} max={10}
+                value={selectedZone.level || 1}
+                onChange={(e) => updateZone(selectedZone.id, { level: Number(e.target.value) })}
+                className="border rounded px-2 py-1"
+                style={{ background: fieldBg, borderColor: border, color: fg }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span style={{ color: muted }}>Tipo</span>
+              <select
+                value={selectedZone.seating_type || 'fixed'}
+                onChange={(e) => updateZone(selectedZone.id, { seating_type: e.target.value })}
+                className="border rounded px-2 py-1"
+                style={{ background: fieldBg, borderColor: border, color: fg }}
+              >
+                <option value="fixed">Asientos fijos</option>
+                <option value="removable">Asientos removibles</option>
+                <option value="standing">De pie</option>
+                <option value="table_whole">Mesa entera</option>
+                <option value="table_per_place">Silla en mesa</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
