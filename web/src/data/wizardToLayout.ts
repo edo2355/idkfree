@@ -1,5 +1,6 @@
 import type { Layout, Element, Level, Sector, Focus, Shell } from 'venuekit';
 import type { WizardData } from './venuePresets';
+import { innerFraction, containerOutline } from './zoneGeometry';
 
 const UNITS_PER_METER = 100;
 
@@ -89,18 +90,7 @@ export function wizardToLayout(data: WizardData, eventName: string = 'Mi recinto
   const cellW = W / cols;
   const cellH = contentH / Math.max(1, rowsCount);
     // Contorno del recinto como zona-anillo (VenueDesigner no pinta shell)
-    if (data.container_shape && data.container_shape !== 'rectangular') {
-      elements.push({
-        id: 'el_container',
-        type: 'zone',
-        levelId: levelList[0].id,
-        transform: { x: W / 2, y: H / 2, rotation: 0 },
-        width: W * 0.92,
-        height: H * 0.92,
-        curve: data.event_kind === 'sports' ? 0 : (data.container_shape === 'capsule' ? 160 : 140),
-        placeType: { ref: '__container__', name: data.event_kind === 'sports' ? 'Cancha' : 'Recinto' } as any,
-      } as Element);
-    }
+    
 
 
   const __zonesByLevel = new Map<number, any[]>();
@@ -133,8 +123,9 @@ const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
       const _perGap = _cntInLevel > 1 ? __arcSpan * 0.08 : 0;
       const _perSize = (__arcSpan - _perGap * (_cntInLevel - 1)) / _cntInLevel;
       const _angle = __centerAngle - __arcSpan / 2 + _perSize / 2 + _idxInLevel * (_perSize + _perGap);
-      const _basePct = __isRadialP ? 0.28 : 0.26;
-      const _stepPct = 0.12;
+      const _innerT = innerFraction(W, H, stageW, stageD);
+      const _basePct = _innerT + (1 - _innerT) * 0.14;
+      const _stepPct = (1 - _innerT) * 0.20;
       const _rFactor = _basePct + _lvlIdx * _stepPct;
       const _rx = _rFactor * W;
       const _ry = _rFactor * H;
@@ -341,4 +332,14 @@ const __centerAngle = __isFullRingP ? -Math.PI / 2 : Math.PI / 2;
     focus,
     shell,
   } as Layout;
+}
+
+
+export function containerSvgDataUrl(shape: string, W: number, H: number): string {
+  const cx = W / 2, cy = H / 2;
+  const path = containerOutline(shape, cx, cy, W * 0.92, H * 0.92);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+    `<path d="${path}" fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="3" stroke-dasharray="8 6"/>` +
+    `</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
