@@ -1,6 +1,10 @@
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { containerOutline } from '../../data/zoneGeometry';
 import { RowSegment, Marker, seatPositions, rowPath, legacyToRowSegments, markersFromExits } from '../../data/rowSegments';
+import { generateGrid } from '../../venue-editor/engine/generator';
+import { alignRows } from '../../venue-editor/engine/alignment';
+import { validateVenue } from '../../venue-editor/validation/validators';
+import { PRESETS } from '../../venue-editor/templates/presets';
 
 const VW = 1200, VH = 860, VOFF = -150;
 const CTN_L = 200, CTN_T = 200, CTN_W = 800, CTN_H = 460;
@@ -20,6 +24,7 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
   const muted = isDark ? '#a3a3aa' : '#6b7280';
   const border = isDark ? '#26262b' : '#e5e7eb';
   const fieldBg = isDark ? '#141418' : '#f9fafb';
+  const panelBg = isDark ? '#111114' : '#fafafa';
 
   const svgRef = useRef<SVGSVGElement>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
@@ -28,6 +33,8 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
   const [history, setHistory] = useState<Hist[]>([]);
   const [future, setFuture] = useState<Hist[]>([]);
   const [showZones, setShowZones] = useState(true);
+  const [gridModal, setGridModal] = useState<{ open: boolean; rows: number; cols: number; curve: number }>({ open: false, rows: 5, cols: 12, curve: 0 });
+  const [alerts, setAlerts] = useState<string[]>([]);
 
   const zones = data.zones || [];
   const rows: RowSegment[] = data.row_segments || [];
@@ -147,6 +154,48 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
     const a = document.createElement('a'); a.href = url; a.download = `${fnameBase}-${Date.now()}.svg`; a.click();
     URL.revokeObjectURL(url);
   };
+  const applyGrid = () => {
+    if (!onChange) return;
+    const zid = zones[0]?.id || 'z1';
+    const newRows = generateGrid({
+      zone_id: zid,
+      x0: 20, y0: 20 + Math.random() * 5,
+      x1: 80, y1: 20 + Math.random() * 5,
+      rows: gridModal.rows, cols: gridModal.cols, curve: gridModal.curve,
+    });
+    push();
+    onChange({ row_segments: [...rows, ...newRows] });
+    setGridModal({ ...gridModal, open: false });
+  };
+
+  const applyAlign = (mode: 'left' | 'center' | 'right') => {
+    if (!onChange) return;
+    push();
+    onChange({ row_segments: alignRows(rows, mode) });
+  };
+
+  const applyPreset = (k: 'theater' | 'club' | 'stadium') => {
+    if (!onChange) return;
+    push();
+    onChange({ row_segments: PRESETS[k]() });
+    setSelectedRowId(null);
+  };
+
+  const runValidate = () => {
+    const res = validateVenue(rows);
+    const next: string[] = [];
+    if (res.errors.length) next.push('⚠ ' + res.errors[0]);
+    res.warnings.slice(0, 2).forEach(w => next.push('⚠ ' + w));
+    next.push('✓ ' + res.totalSeats + ' asientos');
+    setAlerts(next);
+  };
+
+  useEffect(() => {
+    const t = setTimeout(runValidate, 300);
+    return () => clearTimeout(t);
+  }, [rows]);
+
+
 
   const shape = data.container_shape || 'rectangular';
   const ctnPath = containerOutline(shape, CTN_L + CTN_W / 2, CTN_T + CTN_H / 2, CTN_W, CTN_H);
@@ -159,6 +208,13 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
           <button onClick={redo} disabled={!future.length} title="Redo" className="w-8 h-8 rounded-lg border disabled:opacity-30 flex items-center justify-center" style={{ borderColor: border, color: fg }}>↷</button>
           <button onClick={() => addRow('seats')} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Fila</button>
           <button onClick={() => addRow('bench')} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Grada</button>
+          <button onClick={() => setGridModal({ ...gridModal, open: true })} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>⊞ Grid</button>
+          <button onClick={() => applyAlign('center')} title="Centrar filas" className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>⇔</button>
+          <button onClick={() => applyAlign('left')} title="Alinear izq" className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>⇤</button>
+          <button onClick={() => applyAlign('right')} title="Alinear der" className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>⇥</button>
+          <button onClick={() => { if (window.confirm('Reemplazar filas con plantilla Teatro?')) applyPreset('theater'); }} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: muted, background: fieldBg }}>🎭</button>
+          <button onClick={() => { if (window.confirm('Reemplazar filas con plantilla Club?')) applyPreset('club'); }} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: muted, background: fieldBg }}>🎵</button>
+          <button onClick={() => { if (window.confirm('Reemplazar filas con plantilla Estadio?')) applyPreset('stadium'); }} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: muted, background: fieldBg }}>🏟️</button>
           <button onClick={addMarker} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Punto</button>
           <button onClick={() => setShowZones(s => !s)} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: muted, background: showZones ? fieldBg : 'transparent' }}>Zonas</button>
         </div>
@@ -167,6 +223,12 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
           <button onClick={exportSvg} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>↓ SVG</button>
         </div>
       </div>
+
+      {alerts.length > 0 && (
+        <div className="px-3 py-1.5 border-b flex items-center gap-2 text-[11px] font-mono flex-wrap" style={{ borderColor: border, background: panelBg, color: muted }}>
+          {alerts.map((a, i) => <span key={i} className={a.startsWith('⚠') ? 'text-amber-600' : a.startsWith('✓') ? 'text-emerald-600' : ''}>{a}</span>)}
+        </div>
+      )}
 
       <svg ref={svgRef} viewBox={`${VOFF} ${VOFF} ${VW} ${VH}`} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '65vh' }} preserveAspectRatio="xMidYMid meet" onClick={() => { setSelectedRowId(null); setSelectedMarkerId(null); }}>
         <defs>
@@ -275,6 +337,12 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
               </button>
             )}
             <button onClick={() => delRow(selectedRow.id)} className="text-xs px-3 py-1.5 rounded-lg border text-red-500 ml-auto" style={{ borderColor: border, background: bg }}>Eliminar fila</button>
+            <select value={(selectedRow as any).seat_type || 'normal'} onChange={(e) => updRow(selectedRow.id, { seat_type: e.target.value as any })} className="text-xs px-2 py-1.5 rounded-lg border" style={{ borderColor: border, background: bg, color: fg }}>
+              <option value="normal">Normal</option>
+              <option value="vip">VIP</option>
+              <option value="accessible">Accesible</option>
+              <option value="blocked">Bloqueado</option>
+            </select>
           </div>
           <div className="text-[10px] opacity-70 pt-1">Arrastrá los círculos en los extremos para mover. Toca un asiento (con la fila seleccionada) para marcar/desmarcar roto.</div>
         </div>
@@ -311,6 +379,30 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
         <span>Toca fila para editar · toca asiento para marcar roto · arrastra extremos y puntos · Ctrl+Z deshace</span>
         <button onClick={regenFromWizard} className="hover:underline" style={{ color: muted }}>↺ Regenerar desde wizard</button>
       </div>
+
+      {/* Modal Grid */}
+      {gridModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setGridModal({ ...gridModal, open: false })}>
+          <div className="rounded-2xl p-4 max-w-sm w-full space-y-3" style={{ background: bg, border: `1px solid ${border}`, color: fg }} onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm font-bold">Generar Grid</div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <label className="flex flex-col gap-1"><span style={{ color: muted }}>Filas</span>
+                <input type="number" min={1} max={40} value={gridModal.rows} onChange={(e) => setGridModal({ ...gridModal, rows: Math.max(1, Number(e.target.value) || 1) })} className="border rounded px-2 py-1.5" style={{ background: fieldBg, borderColor: border, color: fg }} />
+              </label>
+              <label className="flex flex-col gap-1"><span style={{ color: muted }}>Asientos/fila</span>
+                <input type="number" min={1} max={80} value={gridModal.cols} onChange={(e) => setGridModal({ ...gridModal, cols: Math.max(1, Number(e.target.value) || 1) })} className="border rounded px-2 py-1.5" style={{ background: fieldBg, borderColor: border, color: fg }} />
+              </label>
+              <label className="flex flex-col gap-1"><span style={{ color: muted }}>Curva (°)</span>
+                <input type="number" min={-180} max={180} value={gridModal.curve} onChange={(e) => setGridModal({ ...gridModal, curve: Number(e.target.value) || 0 })} className="border rounded px-2 py-1.5" style={{ background: fieldBg, borderColor: border, color: fg }} />
+              </label>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button onClick={applyGrid} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-medium">Generar</button>
+              <button onClick={() => setGridModal({ ...gridModal, open: false })} className="px-3 py-2 rounded-lg border text-sm" style={{ borderColor: border, color: muted }}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
