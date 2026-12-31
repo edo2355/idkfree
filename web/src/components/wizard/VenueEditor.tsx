@@ -28,6 +28,8 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
   const [history, setHistory] = useState<Hist[]>([]);
   const [future, setFuture] = useState<Hist[]>([]);
   const [showZones, setShowZones] = useState(true);
+  const [vp, setVp] = useState({ s: 1, tx: 0, ty: 0 });
+  const touchRef = useRef<{ pts: Map<number, { x: number; y: number }>; lastDist: number; lastMid: { x: number; y: number } } | null>(null);
 
   const zones = data.zones || [];
   const rows: RowSegment[] = data.row_segments || [];
@@ -85,6 +87,17 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !inField) {
         if (selectedRowId && onChange) { push(); onChange({ row_segments: rows.filter(r => r.id !== selectedRowId) }); setSelectedRowId(null); }
         else if (selectedMarkerId && onChange) { push(); onChange({ markers: markers.filter(m => m.id !== selectedMarkerId) }); setSelectedMarkerId(null); }
+      }
+      else if (!inField && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+        if (selectedRowId && onChange) {
+          e.preventDefault(); push();
+          onChange({ row_segments: rows.map(r => r.id === selectedRowId ? { ...r, x1: r.x1 + dx, y1: r.y1 + dy, x2: r.x2 + dx, y2: r.y2 + dy } : r) });
+        } else if (selectedMarkerId && onChange) {
+          e.preventDefault(); push();
+          onChange({ markers: markers.map(m => m.id === selectedMarkerId ? { ...m, x: m.x + dx, y: m.y + dy } : m) });
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -148,11 +161,77 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
     URL.revokeObjectURL(url);
   };
 
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const svg = svgRef.current; if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * VW + VOFF;
+    const cy = ((e.clientY - rect.top) / rect.height) * VH + VOFF;
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    setVp(v => {
+      const ns = Math.max(0.4, Math.min(4, v.s * factor));
+      const k = ns / v.s;
+      return { s: ns, tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k };
+    });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      if (!touchRef.current) touchRef.current = { pts: new Map(), lastDist: 0, lastMid: { x: 0, y: 0 } };
+      touchRef.current.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchRef.current.pts.size === 2) {
+        const arr = Array.from(touchRef.current.pts.values());
+        touchRef.current.lastDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+        touchRef.current.lastMid = { x: (arr[0].x + arr[1].x) / 2, y: (arr[0].y + arr[1].y) / 2 };
+      }
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch' || !touchRef.current) return;
+    if (!touchRef.current.pts.has(e.pointerId)) return;
+    touchRef.current.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touchRef.current.pts.size === 2) {
+      e.preventDefault();
+      const arr = Array.from(touchRef.current.pts.values());
+      const dist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+      const mid = { x: (arr[0].x + arr[1].x) / 2, y: (arr[0].y + arr[1].y) / 2 };
+      const factor = dist / Math.max(touchRef.current.lastDist, 1);
+      const dx = mid.x - touchRef.current.lastMid.x;
+      const dy = mid.y - touchRef.current.lastMid.y;
+      setVp(v => {
+        const ns = Math.max(0.4, Math.min(4, v.s * factor));
+        const k = ns / v.s;
+        return { s: ns, tx: v.tx + dx / k, ty: v.ty + dy / k };
+      });
+      touchRef.current.lastDist = dist;
+      touchRef.current.lastMid = mid;
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch' && touchRef.current) {
+      touchRef.current.pts.delete(e.pointerId);
+      if (touchRef.current.pts.size < 2) touchRef.current.lastDist = 0;
+    }
+  };
+
+  const resetView = () => setVp({ s: 1, tx: 0, ty: 0 });
+  const zoomBtn = (dir: 1 | -1) => {
+    setVp(v => {
+      const ns = Math.max(0.4, Math.min(4, v.s * (dir > 0 ? 1.25 : 0.8)));
+      const cx = VW / 2, cy = VH / 2;
+      const k = ns / v.s;
+      return { s: ns, tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k };
+    });
+  };
+
   const shape = data.container_shape || 'rectangular';
   const ctnPath = containerOutline(shape, CTN_L + CTN_W / 2, CTN_T + CTN_H / 2, CTN_W, CTN_H);
 
   return (
-    <div className="w-full" style={{ background: bg }}>
+    <div className="w-full relative" style={{ background: bg }}>
       <div className="flex items-center justify-between px-3 py-2 border-b flex-wrap gap-2" style={{ borderColor: border }}>
         <div className="flex items-center gap-1.5 flex-wrap">
           <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)" className="w-8 h-8 rounded-lg border disabled:opacity-30 flex items-center justify-center" style={{ borderColor: border, color: fg }}>↶</button>
@@ -168,7 +247,8 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
         </div>
       </div>
 
-      <svg ref={svgRef} viewBox={`${VOFF} ${VOFF} ${VW} ${VH}`} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '65vh' }} preserveAspectRatio="xMidYMid meet" onClick={() => { setSelectedRowId(null); setSelectedMarkerId(null); }}>
+      <svg ref={svgRef} viewBox={`${VOFF} ${VOFF} ${VW} ${VH}`} style={{ display: 'block', width: '100%', height: 'auto', maxHeight: '65vh', touchAction: 'none' }} preserveAspectRatio="xMidYMid meet" onWheel={handleWheel} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onClick={() => { setSelectedRowId(null); setSelectedMarkerId(null); }}>
+        <g id="vp-group" transform={`translate(${vp.tx} ${vp.ty}) scale(${vp.s})`}>
         <defs>
           <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
             <path d="M 20 0 L 0 0 0 20" fill="none" stroke={border} strokeOpacity="0.25" strokeWidth="0.5" />
@@ -214,12 +294,19 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
                 const st = p.skipped ? 'skip' : 'ok';
                 const fill = st === 'skip' ? bg : color;
                 const stroke = st === 'skip' ? color : 'none';
-                return <circle key={p.index} cx={px} cy={py} r={isSel ? 5 : 3.5} fill={fill} stroke={stroke} strokeWidth={st === 'skip' ? 1.5 : 0} fillOpacity={st === 'ok' ? 0.9 : 1} onClick={(e) => { e.stopPropagation(); if (isSel) toggleSkip(r.id, p.index); else { setSelectedRowId(r.id); setSelectedMarkerId(null); } }} style={{ cursor: 'pointer' }} />;
+                return (
+                  <g key={p.index}>
+                    <circle cx={px} cy={py} r={14} fill="transparent" onClick={(e) => { e.stopPropagation(); if (isSel) toggleSkip(r.id, p.index); else { setSelectedRowId(r.id); setSelectedMarkerId(null); } }} style={{ cursor: 'pointer' }} />
+                    <circle cx={px} cy={py} r={isSel ? 5 : 3.5} fill={fill} stroke={stroke} strokeWidth={st === 'skip' ? 1.5 : 0} fillOpacity={st === 'ok' ? 0.9 : 1} pointerEvents="none" />
+                  </g>
+                );
               })}
               {isSel && (
                 <>
-                  <circle cx={sx(r.x1)} cy={sy(r.y1)} r={10} fill={color} stroke={bg} strokeWidth={2.5} onPointerDown={(e) => { e.stopPropagation(); push(); setDrag({ kind: 'endpoint', id: r.id, end: 'a' }); }} style={{ cursor: 'grab' }} />
-                  <circle cx={sx(r.x2)} cy={sy(r.y2)} r={10} fill={color} stroke={bg} strokeWidth={2.5} onPointerDown={(e) => { e.stopPropagation(); push(); setDrag({ kind: 'endpoint', id: r.id, end: 'b' }); }} style={{ cursor: 'grab' }} />
+                  <circle cx={sx(r.x1)} cy={sy(r.y1)} r={24} fill="transparent" onPointerDown={(e) => { e.stopPropagation(); push(); setDrag({ kind: 'endpoint', id: r.id, end: 'a' }); }} style={{ cursor: 'grab', touchAction: 'none' }} />
+                  <circle cx={sx(r.x1)} cy={sy(r.y1)} r={12} fill={color} stroke={bg} strokeWidth={2.5} pointerEvents="none" />
+                  <circle cx={sx(r.x2)} cy={sy(r.y2)} r={24} fill="transparent" onPointerDown={(e) => { e.stopPropagation(); push(); setDrag({ kind: 'endpoint', id: r.id, end: 'b' }); }} style={{ cursor: 'grab', touchAction: 'none' }} />
+                  <circle cx={sx(r.x2)} cy={sy(r.y2)} r={12} fill={color} stroke={bg} strokeWidth={2.5} pointerEvents="none" />
                 </>
               )}
             </g>
@@ -238,7 +325,15 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
             </g>
           );
         })}
+        </g>
       </svg>
+      <div className="zoom-controls absolute bottom-3 right-3 flex flex-col gap-1 z-10">
+        <button onClick={() => zoomBtn(1)} className="w-10 h-10 rounded-lg border shadow-md flex items-center justify-center text-xl font-bold" style={{ borderColor: border, background: fieldBg, color: fg }}>+</button>
+        <button onClick={() => zoomBtn(-1)} className="w-10 h-10 rounded-lg border shadow-md flex items-center justify-center text-xl font-bold" style={{ borderColor: border, background: fieldBg, color: fg }}>−</button>
+        <button onClick={resetView} className="w-10 h-10 rounded-lg border shadow-md flex items-center justify-center text-xs" style={{ borderColor: border, background: fieldBg, color: fg }}>1:1</button>
+      </div>
+      <div className="text-[10px] font-mono absolute top-3 right-3 px-2 py-0.5 rounded" style={{ background: fieldBg, color: muted, border: `1px solid ${border}` }}>{Math.round(vp.s * 100)}%</div>
+
 
       {selectedRow && (
         <div className="border-t p-3 space-y-2" style={{ borderColor: border, background: fieldBg, color: fg }}>
