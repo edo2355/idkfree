@@ -1,4 +1,4 @@
-import type { RowSegment } from '../../../data/rowSegments';
+import type { RowSegment } from '../../data/rowSegments';
 export interface GridOptions { zone_id: string; x0: number; y0: number; x1: number; y1: number; rows: number; cols: number; curve?: number; skipPositions?: number[]; }
 export function generateGrid(opts: GridOptions): RowSegment[] {
   const out: RowSegment[] = [];

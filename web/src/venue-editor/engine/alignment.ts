@@ -1,4 +1,4 @@
-import type { RowSegment } from '../../../data/rowSegments';
+import type { RowSegment } from '../../data/rowSegments';
 export type AlignMode = 'left' | 'center' | 'right';
 export function alignRows(rows: RowSegment[], mode: AlignMode = 'center'): RowSegment[] {
   if (rows.length === 0) return rows;
