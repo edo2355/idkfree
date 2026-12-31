@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { VenueDesigner } from 'venuekit/react';
 import VenueSection from './VenueSection';
 import VenueEditor from './VenueEditor';
+import { legacyToRowSegments, markersFromExits, rowSegmentsToLegacyRows } from '../../data/rowSegments';
 import Step10_DataPanel from './Step10_DataPanel';
 import type { PlaceTypeOption } from 'venuekit';
 import { WizardData, API_BASE } from '../../data/venuePresets';
@@ -43,7 +44,18 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     const obs = new MutationObserver(detect);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    return () => obs.disconnect();
+  
+  useEffect(() => {
+    if (!editData.row_segments && (editData.zones?.length || 0) > 0) {
+      setEditData((prev: any) => ({
+        ...prev,
+        row_segments: legacyToRowSegments(prev),
+        markers: prev.markers || markersFromExits(prev.exits),
+      }));
+    }
+  }, []);
+
+  return () => obs.disconnect();
   }, []);
 
   const [saving, setSaving] = useState(false);
