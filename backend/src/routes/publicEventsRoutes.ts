@@ -239,7 +239,7 @@ export async function publicEventsRoutes(app: FastifyInstance) {
     const userId = req.userId;
     const _r = await query("SELECT id, buyer_id, status, amount, currency FROM orders WHERE id = ?", [id]); const row: any = _r.rows[0];
     if (!row) return reply.code(404).send({ error: 'order_not_found' });
-    if (row.buyer_id !== userId) return reply.code(403).send({ error: 'forbidden' });
+    if (row.buyer_id !== userId) return reply.code(403).send({ error: 'forbidden', message: 'No podés transferir este ticket' });
     return reply.send({
       id: row.id,
       status: row.status || 'pending',
@@ -557,15 +557,15 @@ export async function publicEventsRoutes(app: FastifyInstance) {
   app.post('/tickets/:id/transfer', { preHandler: [requireAuth] }, async (req: any, reply: any) => {
     const { id } = req.params as { id: string };
     const { recipient_email } = req.body as { recipient_email?: string };
-    if (!recipient_email) return reply.code(400).send({ error: 'recipient_email requerido' });
+    if (!recipient_email) return reply.code(400).send({ error: 'recipient_email_required', message: 'Ingresá el email del receptor' });
     try {
       const tRes = await query(
         `SELECT id, event_id, buyer_id, paid_at, scanned_at FROM event_tickets WHERE id = ?`, [id]);
-      if (!tRes.rows.length) return reply.code(404).send({ error: 'ticket_not_found' });
+      if (!tRes.rows.length) return reply.code(404).send({ error: 'ticket_not_found', message: 'Ticket no encontrado' });
       const t: any = tRes.rows[0];
       if (t.buyer_id !== req.userId) return reply.code(403).send({ error: 'forbidden' });
-      if (!t.paid_at) return reply.code(400).send({ error: 'ticket_not_paid' });
-      if (t.scanned_at) return reply.code(400).send({ error: 'ticket_already_scanned' });
+      if (!t.paid_at) return reply.code(400).send({ error: 'ticket_not_paid', message: 'El ticket no fue pagado todavía' });
+      if (t.scanned_at) return reply.code(400).send({ error: 'ticket_already_scanned', message: 'Este ticket ya fue escaneado, no se puede transferir' });
       const rRes = await query(
         `SELECT u.id, COALESCE(u.email, uc.email) AS email, u.alias
          FROM users u
@@ -575,9 +575,9 @@ export async function publicEventsRoutes(app: FastifyInstance) {
          LIMIT 1`,
         [recipient_email, recipient_email]
       );
-      if (!rRes.rows.length) return reply.code(404).send({ error: 'recipient_not_found', message: 'El receptor debe registrarse primero' });
+      if (!rRes.rows.length) return reply.code(404).send({ error: 'recipient_not_found', message: 'El receptor no tiene cuenta. Pedile que se registre primero.' });
       const r: any = rRes.rows[0];
-      if (r.id === req.userId) return reply.code(400).send({ error: 'self_transfer' });
+      if (r.id === req.userId) return reply.code(400).send({ error: 'self_transfer', message: 'No podés transferirte un ticket a vos mismo' });
 
       const newQr = `TKT-${randomUUID()}`;
       const newSig = signQr(newQr);

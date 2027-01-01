@@ -28,6 +28,7 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
   const [history, setHistory] = useState<Hist[]>([]);
   const [future, setFuture] = useState<Hist[]>([]);
   const [showZones, setShowZones] = useState(true);
+  const [showPeople, setShowPeople] = useState(false);
 
   const zones = data.zones || [];
   const rows: RowSegment[] = data.row_segments || [];
@@ -137,6 +138,21 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
   const regenFromWizard = () => { if (!onChange) return; push(); onChange({ row_segments: legacyToRowSegments(data), markers: markersFromExits(data.exits) }); };
 
   const fnameBase = String(data.event_subtype || 'venue').replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const exportPdf = () => {
+    const svg = svgRef.current; if (!svg) return;
+    const w = window.open('', '_blank', 'width=900,height=600');
+    if (!w) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(VW)); clone.setAttribute('height', String(VH));
+    const html = `<!doctype html><html><head><title>Plano · ${data.event_subtype || 'venue'}</title>
+<style>body{margin:24px;font-family:system-ui}@page{size:A4 landscape;margin:12mm}h1{font-size:14px;margin:0 0 8px}svg{max-width:100%;height:auto;border:1px solid #ddd}</style>
+</head><body><h1>${data.event_subtype || 'Venue'} · ${data.container_dimensions?.width_m || '?'}×${data.container_dimensions?.height_m || '?'}m</h1>
+${new XMLSerializer().serializeToString(clone)}<script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`;
+    w.document.write(html);
+    w.document.close();
+  };
+
   const exportSvg = () => {
     const svg = svgRef.current; if (!svg) return;
     const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -160,11 +176,13 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
           <button onClick={() => addRow('seats')} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Fila</button>
           <button onClick={() => addRow('bench')} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Grada</button>
           <button onClick={addMarker} className="text-xs px-2.5 h-8 rounded-lg border font-medium" style={{ borderColor: border, color: fg, background: fieldBg }}>+ Punto</button>
+          <button onClick={() => setShowPeople(s => !s)} title="Personas de referencia" className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: showPeople ? fg : muted, background: showPeople ? fieldBg : 'transparent' }}>👥</button>
           <button onClick={() => setShowZones(s => !s)} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: muted, background: showZones ? fieldBg : 'transparent' }}>Zonas</button>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-mono uppercase tracking-wider" style={{ color: muted }}>{rows.length} filas · {totalSeats} asientos · {markers.length} puntos</span>
           <button onClick={exportSvg} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>↓ SVG</button>
+          <button onClick={exportPdf} className="text-xs px-2.5 h-8 rounded-lg border" style={{ borderColor: border, color: fg, background: fieldBg }}>↓ PDF</button>
         </div>
       </div>
 
@@ -238,6 +256,28 @@ export default function VenueEditor({ data, theme, onChange }: Props) {
             </g>
           );
         })}
+        {showPeople && (() => {
+          const PAD_X = 60, PAD_Y = 40;
+          const dims = data.container_dimensions || { width_m: 25, height_m: 20 };
+          const W = Number(dims.width_m) || 25, H = Number(dims.height_m) || 20;
+          const scale = Math.min((VW - 2*PAD_X)/W, (VH - 2*PAD_Y)/H);
+          const drawW = W * scale, drawH = H * scale;
+          const left = VW/2 - drawW/2, top = VH/2 - drawH/2;
+          const ph = 1.7 * scale * 0.6;
+          const ppl = [
+            { x: left - 30, y: top + drawH + 30 },
+            { x: left + drawW + 30, y: top + drawH + 30 },
+            { x: left - 30, y: top + drawH * 0.5 },
+            { x: left + drawW + 30, y: top + drawH * 0.5 },
+            { x: left + drawW * 0.5, y: top + drawH + 40 },
+          ];
+          return ppl.map((p, i) => (
+            <g key={`pp-${i}`} opacity={0.55} pointerEvents="none">
+              <circle cx={p.x} cy={p.y - ph * 0.75} r={ph * 0.16} fill={fg} />
+              <rect x={p.x - ph * 0.18} y={p.y - ph * 0.55} width={ph * 0.36} height={ph * 0.55} rx={ph * 0.08} fill={fg} />
+            </g>
+          ));
+        })()}
       </svg>
 
       {selectedRow && (
