@@ -45,6 +45,9 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   
+
+  return () => obs.disconnect();
+  }, []);
   useEffect(() => {
     if (!editData.row_segments && (editData.zones?.length || 0) > 0) {
       setEditData((prev: any) => ({
@@ -55,8 +58,6 @@ export default function Step10_Designer({ data, layoutId, eventName, initialLayo
     }
   }, []);
 
-  return () => obs.disconnect();
-  }, []);
 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
